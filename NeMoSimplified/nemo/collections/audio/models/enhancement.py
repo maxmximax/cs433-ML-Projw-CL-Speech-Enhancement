@@ -418,8 +418,9 @@ class PredictiveAudioToAudioModel(AudioToAudioModel):
         if target_signal.ndim == 2:
             target_signal = einops.rearrange(target_signal, 'B T -> B 1 T')
 
-        # Estimate the signal
-        output_signal, _ = self.forward(input_signal=input_signal, input_length=input_length)
+        # The output of this forward pass was never used (self._step below runs the model
+        # again), but it kept its activations in GPU memory. Removed to halve memory and time.
+        # output_signal, _ = self.forward(input_signal=input_signal, input_length=input_length)
 
         # Calculate the loss
         # loss = self.loss(estimate=output_signal, target=target_signal, input_length=input_length)

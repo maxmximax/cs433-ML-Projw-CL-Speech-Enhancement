@@ -1496,9 +1496,9 @@ class AudioCollection(Audio):
                 audio_file = None
             elif isinstance(manifest_key, str):
                 # Load files from a single manifest key
-                print("DEBUG item manifest_key") ###DEBUG
-                print(item) ###DEBUG
-                print(manifest_key) ###DEBUG
+                # print("DEBUG item manifest_key") ###DEBUG  (silenced: printed every manifest line)
+                # print(item) ###DEBUG
+                # print(manifest_key) ###DEBUG
                 audio_file = item[manifest_key]
             elif isinstance(manifest_key, Iterable):
                 # Load files from multiple manifest keys
