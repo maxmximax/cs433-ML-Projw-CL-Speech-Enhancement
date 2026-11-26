@@ -61,7 +61,7 @@ model:
         _target_: torchmetrics.audio.ScaleInvariantSignalDistortionRatio
       estoi: # output ESTOI
         _target_: torchmetrics.audio.ShortTimeObjectiveIntelligibility
-        fs: ${model.sample_rate}nts/predictive.nemo
+        fs: ${model.sample_rate}
         extended: true
       pesq: # output PESQ
         _target_: torchmetrics.audio.PerceptualEvaluationSpeechQuality

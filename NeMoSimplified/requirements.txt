@@ -30,3 +30,11 @@ transformers==4.47.0
 webdataset==0.2.100
 wget==3.2
 wrapt==1.17.0
+# Imported at load time by the NeMo ASR code the audio models pull in (missing from the original list)
+jiwer
+editdistance
+matplotlib
+numba
+scikit-learn
+pyannote.core
+pyannote.metrics
