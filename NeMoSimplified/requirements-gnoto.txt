@@ -1,0 +1,42 @@
+# Requirements for GNoto (Python 3.13, NumPy 2). See GNOTO.md.
+# torch comes from the GNoto image (create the venv with --system-site-packages).
+# The pins in requirements.txt (torch 2.5.1, numpy 1.26, ...) have no Python 3.13
+# wheels, so only the packages whose API NeMo depends on stay pinned here.
+lightning==2.4.0
+torchmetrics==1.6.0
+hydra-core==1.3.2
+omegaconf
+numpy
+lightning-utilities
+tqdm
+PyYAML
+einops
+librosa
+soundfile
+scipy
+pesq
+pystoi
+tensorboard
+wandb
+braceexpand
+cytoolz
+datasets
+huggingface-hub
+lhotse
+onnx
+pandas
+python-dateutil
+sentencepiece
+text-unidecode
+transformers
+webdataset
+wget
+wrapt
+# imported by the NeMo ASR code the audio models pull in
+jiwer
+editdistance
+matplotlib
+numba
+scikit-learn
+pyannote.core
+pyannote.metrics

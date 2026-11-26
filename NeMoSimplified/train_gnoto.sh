@@ -1,0 +1,48 @@
+#!/bin/bash
+# Train the CR (predictive) model on GNoto, which has no SLURM.
+#
+# Usage:
+#   bash train_gnoto.sh <data_dir> [scratch|finetune]
+#
+# <data_dir> must contain dataset_train.json and dataset_val.json
+# (made with preprocessing/make_manifests.py).
+# finetune loads the pretrained checkpoint from $CKPT (default ~/predictive.nemo).
+#
+# Optional environment variables: BATCH, WORKERS, EPOCHS, EXP_DIR, CKPT, WANDB
+set -euo pipefail
+
+DATA=$(realpath "${1:?give the folder that holds dataset_train.json and dataset_val.json}")
+MODE=${2:-scratch}
+CKPT=${CKPT:-$HOME/predictive.nemo}
+
+if [ "$MODE" = finetune ]; then
+    [ -f "$CKPT" ] || { echo "Checkpoint not found: $CKPT (set CKPT=...)"; exit 1; }
+    INIT="init_from_nemo_model=$CKPT"
+else
+    INIT="init_from_nemo_model=null"
+fi
+
+cd "$(dirname "$0")"   # NeMoSimplified/
+# Python searches the script's folder (examples/audio), not the cwd, so put
+# NeMoSimplified/ on the import path explicitly to find the local `nemo` package.
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+
+python examples/audio/audio_to_audio_train.py \
+    --config-path="$PWD/examples/audio/conf" --config-name=predictive \
+    model.train_ds.manifest_filepath="$DATA/dataset_train.json" \
+    model.validation_ds.manifest_filepath="$DATA/dataset_val.json" \
+    model.train_ds.target_key=speech_filepath \
+    model.validation_ds.target_key=speech_filepath \
+    model.train_ds.batch_size="${BATCH:-4}" \
+    model.validation_ds.batch_size=1 \
+    model.train_ds.num_workers="${WORKERS:-2}" \
+    model.validation_ds.num_workers=2 \
+    trainer.devices=1 \
+    trainer.accelerator=gpu \
+    trainer.max_epochs="${EPOCHS:-200}" \
+    exp_manager.exp_dir="${EXP_DIR:-$HOME/experiments}" \
+    exp_manager.name="pred_${MODE}" \
+    exp_manager.create_wandb_logger="${WANDB:-false}" \
+    exp_manager.resume_if_exists=true \
+    exp_manager.resume_ignore_no_checkpoint=true \
+    "$INIT"
