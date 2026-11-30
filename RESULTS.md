@@ -11,6 +11,7 @@ All numbers are on the **validation set** (178 clips, 30 speakers the model neve
 | 0. Pretrained only (no fine-tuning) | – | 0 | – | 11.47 | 1.71 | 0.688 | +7.85 | +0.56 | +0.177 |
 | 1. Baseline | none (shuffle) | 24 (early stop) | 3 | **13.15** | 1.87 | 0.716 | +9.53 | +0.71 | +0.205 |
 | 2. Easy first | easy_first, 3 ep/stage | 30 (all) | 10 | 13.04 | 1.86 | 0.714 | +9.41 | +0.70 | +0.203 |
+| 3. Hard first | hard_first, 3 ep/stage | 29 (through epoch 28) | 8 | 12.975 | 1.853 | 0.713 | +9.35 | +0.69 | +0.202 |
 | (bug) Easy only | stuck on easy, see run 1b | 5 (stopped) | 0 | 12.86 | 1.82 | 0.714 | +9.23 | +0.67 | +0.203 |
 
 ---
@@ -94,6 +95,19 @@ Other words in the tables:
 
 ---
 
+## 3. Hard first
+
+- **Settings** — Fine-tune `predictive.nemo` with `BATCH=1`, `EPOCHS=30`, `CURRICULUM=hard_first`, and `STAGE_EPOCHS=3`, as specified in the launch command.
+- **Schedule** — Epochs 0–2 used hard clips, epochs 3–5 added medium clips, and epoch 6 onward used all training clips.
+- **Output** — `/home/experiments/hard_first/pred_finetune/version_1`. The run recorded 29 validation epochs (0–28). The final epoch is consistent with early stopping after 20 epochs without a new best SI-SDR.
+- **Best checkpoint** — Epoch 8 reached **12.975 dB SI-SDR**, **1.853 PESQ**, and **0.713 ESTOI**. Peak SI-SDR was about 0.18 dB below the baseline and 0.06 dB below easy-first.
+
+| Epoch | 0 | 2 | 3 (medium added) | 5 | 6 (all clips) | 8 (best) | 20 | 28 (last) |
+|---|---|---|---|---|---|---|---|---|
+| Hard first SI-SDR (dB) | 12.878 | 12.819 | 12.898 | 12.937 | 12.912 | 12.975 | 12.802 | 12.699 |
+
+---
+
 ## Per-condition evaluation (val set), 30 Nov
 
 Made with `evaluate.py` (best `-EMA` checkpoint of each run). Full output on GNoto: `/home/eval_val.txt`, per clip: `/home/eval_val.csv`.
@@ -138,5 +152,5 @@ Reminder: these are val scores and the best epoch was chosen on val, so they are
 - **Easy-first is slightly below the baseline on every group** (−0.07 to −0.20 dB SI-SDR). It is not "better on easy, worse on hard": it's uniformly a little worse. ESTOI is basically tied (hard: 0.543 both).
 - **The model improves hard clips the most in absolute terms** (+11 dB SI-SDR vs +7.6 dB on easy clips), but hard clips stay far behind after cleaning (8.0 vs 18.2 dB).
 - **Noise type, after cleaning:** BUS easiest (15.2 dB), then CAF (13.3), STR (12.4), **PED hardest** (11.8 dB, ESTOI 0.650). Before cleaning, café has the 2nd-lowest ESTOI; Alina's "café is hard" holds for intelligibility of the noisy input, but after enhancement pedestrian noise is the hardest.
-- **Caveat:** one run per setting and 178 val clips; a 0.1 dB gap could be chance. Hard-first (Gauthier) and a second seed would tell us more.
+- **Caveat** — Each setting has one run on 178 validation clips, so a 0.1 dB gap could be due to chance. The hard-first training log provides overall scores. Comparing difficulty levels and noise types for hard-first requires a separate evaluation.
 
