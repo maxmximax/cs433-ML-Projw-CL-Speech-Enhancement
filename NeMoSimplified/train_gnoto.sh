@@ -8,7 +8,7 @@
 # (made with preprocessing/make_manifests.py).
 # finetune loads the pretrained checkpoint from $CKPT (default ~/predictive.nemo).
 #
-# Optional environment variables: BATCH, WORKERS, EPOCHS, EXP_DIR, CKPT, WANDB
+# Optional environment variables: BATCH, WORKERS, EPOCHS, EXP_DIR, CKPT, WANDB, CURRICULUM, STAGE_EPOCHS (see curriculum/README.md)
 set -euo pipefail
 
 DATA=$(realpath "${1:?give the folder that holds dataset_train.json and dataset_val.json}")

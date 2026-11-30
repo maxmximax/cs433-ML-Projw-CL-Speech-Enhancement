@@ -68,6 +68,8 @@ nohup bash train_gnoto.sh /home/data/pvqd_enh_chime finetune > /home/baseline.lo
 - Early stopping ends a run after 20 epochs without a better val SI-SDR. One epoch takes about 5 minutes.
 - If GNoto stops your server, rerun the same command and it resumes from the last checkpoint.
 
+Curriculum runs (easy-first / hard-first): see `curriculum/README.md`.
+
 ## 4. Check results
 
 Validation SI-SDR, PESQ and ESTOI per epoch, for every run:
