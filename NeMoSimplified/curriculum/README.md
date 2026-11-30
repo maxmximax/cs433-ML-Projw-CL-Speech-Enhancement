@@ -64,6 +64,8 @@ You should see one line per epoch, with the unlocked levels growing (shown here:
 
 Levels: 0 = easy, 1 = medium, 2 = hard. No `[curriculum]` lines means the curriculum is off.
 
+**If every line says `epoch 0`**, the sampler never gets the epoch number and the run trains on the first stage only. This happened with `strategy: ddp` (set in `predictive.yaml`): Lightning wraps custom samplers in its own distributed sampler. `train_gnoto.sh` turns that off (`trainer.use_distributed_sampler=false`) whenever `CURRICULUM` is set. If you launch training another way, pass that setting yourself.
+
 Quick test before a long run (3 epochs, about 15 min, one stage per epoch):
 
 ```bash

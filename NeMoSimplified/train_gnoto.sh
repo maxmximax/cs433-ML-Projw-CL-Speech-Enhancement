@@ -27,6 +27,10 @@ cd "$(dirname "$0")"   # NeMoSimplified/
 # NeMoSimplified/ on the import path explicitly to find the local `nemo` package.
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 
+# strategy=ddp makes Lightning wrap custom samplers in a DistributedSampler, and then
+# set_epoch never reaches CurriculumSampler. With 1 GPU we can keep our sampler as is.
+if [ "${CURRICULUM:-null}" != null ]; then DIST_SAMPLER=false; else DIST_SAMPLER=true; fi
+
 python examples/audio/audio_to_audio_train.py \
     --config-path="$PWD/examples/audio/conf" --config-name=predictive \
     model.train_ds.manifest_filepath="$DATA/dataset_train.json" \
@@ -42,6 +46,7 @@ python examples/audio/audio_to_audio_train.py \
     trainer.max_epochs="${EPOCHS:-200}" \
     model.train_ds.curriculum="${CURRICULUM:-null}" \
     model.train_ds.curriculum_epochs_per_stage="${STAGE_EPOCHS:-10}" \
+    ++trainer.use_distributed_sampler=$DIST_SAMPLER \
     exp_manager.exp_dir="${EXP_DIR:-$HOME/experiments}" \
     exp_manager.name="pred_${MODE}" \
     exp_manager.create_wandb_logger="${WANDB:-false}" \
