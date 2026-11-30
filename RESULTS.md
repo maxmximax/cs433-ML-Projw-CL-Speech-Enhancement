@@ -111,46 +111,48 @@ Other words in the tables:
 ## Per-condition evaluation (val set), 30 Nov
 
 Made with `evaluate.py` (best `-EMA` checkpoint of each run). Full output on GNoto: `/home/eval_val.txt`, per clip: `/home/eval_val.csv`.
-Check: the "all" row matches the training logs exactly (baseline 13.152, easy_first 13.036), so the script loads the right models.
+Hard-first output on GNoto is in `/home/eval_hard_first_val.txt`, with per-clip scores in `/home/eval_hard_first_val.csv`.
+Check: the "all" row matches the training logs exactly (baseline 13.152, easy_first 13.036, hard_first 12.975), so the script loads the right models.
 Reminder: these are val scores and the best epoch was chosen on val, so they are slightly optimistic. Test set = final report only.
 
 **SI-SDR (dB)**
 
-| Clips | n | Noisy | Pretrained | Baseline | Easy first |
-|---|---|---|---|---|---|
-| **All** | 178 | 3.63 | 11.47 | **13.15** | 13.04 |
-| Easy (≥7 dB) | 55 | 10.62 | 16.46 | **18.22** | 18.09 |
-| Medium (0–7 dB) | 66 | 3.48 | 11.92 | **13.36** | 13.26 |
-| Hard (<0 dB) | 57 | −2.96 | 6.13 | **8.02** | 7.90 |
-| BUS | 44 | 3.91 | 13.45 | **15.23** | 15.15 |
-| CAF | 46 | 3.99 | 11.79 | **13.26** | 13.06 |
-| PED | 50 | 3.41 | 10.26 | **11.78** | 11.68 |
-| STR | 38 | 3.15 | 10.38 | **12.42** | 12.35 |
+| Clips | n | Noisy | Pretrained | Baseline | Easy first | Hard first |
+|---|---|---|---|---|---|---|
+| **All** | 178 | 3.63 | 11.47 | **13.15** | 13.04 | 12.975 |
+| Easy (≥7 dB) | 55 | 10.62 | 16.46 | **18.22** | 18.09 | 18.141 |
+| Medium (0–7 dB) | 66 | 3.48 | 11.92 | **13.36** | 13.26 | 13.205 |
+| Hard (<0 dB) | 57 | −2.96 | 6.13 | **8.02** | 7.90 | 7.724 |
+| BUS | 44 | 3.91 | 13.45 | **15.23** | 15.15 | 15.206 |
+| CAF | 46 | 3.99 | 11.79 | **13.26** | 13.06 | 13.012 |
+| PED | 50 | 3.41 | 10.26 | **11.78** | 11.68 | 11.573 |
+| STR | 38 | 3.15 | 10.38 | **12.42** | 12.35 | 12.190 |
 
 **PESQ**
 
-| Clips | Noisy | Pretrained | Baseline | Easy first |
-|---|---|---|---|---|
-| **All** | 1.16 | 1.71 | **1.87** | 1.86 |
-| Easy | 1.33 | 2.19 | **2.41** | 2.40 |
-| Medium | 1.10 | 1.68 | **1.83** | 1.82 |
-| Hard | 1.06 | 1.28 | **1.39** | 1.37 |
-| BUS / CAF / PED / STR | 1.25 / 1.11 / 1.13 / 1.13 | 1.94 / 1.66 / 1.55 / 1.73 | 2.15 / 1.77 / 1.72 / 1.86 | 2.14 / 1.75 / 1.69 / 1.87 |
+| Clips | Noisy | Pretrained | Baseline | Easy first | Hard first |
+|---|---|---|---|---|---|
+| **All** | 1.16 | 1.71 | **1.87** | 1.86 | 1.853 |
+| Easy | 1.33 | 2.19 | **2.41** | 2.40 | 2.424 |
+| Medium | 1.10 | 1.68 | **1.83** | 1.82 | 1.806 |
+| Hard | 1.06 | 1.28 | **1.39** | 1.37 | 1.357 |
+| BUS / CAF / PED / STR | 1.25 / 1.11 / 1.13 / 1.13 | 1.94 / 1.66 / 1.55 / 1.73 | 2.15 / 1.77 / 1.72 / 1.86 | 2.14 / 1.75 / 1.69 / 1.87 | 2.127 / 1.751 / 1.709 / 1.849 |
 
 **ESTOI**
 
-| Clips | Noisy | Pretrained | Baseline | Easy first |
-|---|---|---|---|---|
-| **All** | 0.511 | 0.688 | **0.716** | 0.714 |
-| Easy | 0.716 | 0.849 | **0.868** | 0.865 |
-| Medium | 0.506 | 0.717 | **0.740** | 0.736 |
-| Hard | 0.319 | 0.500 | 0.543 | 0.543 |
-| BUS / CAF / PED / STR | 0.641 / 0.475 / 0.428 / 0.515 | 0.786 / 0.673 / 0.620 / 0.685 | 0.802 / 0.703 / 0.650 / 0.719 | 0.801 / 0.695 / 0.652 / 0.719 |
+| Clips | Noisy | Pretrained | Baseline | Easy first | Hard first |
+|---|---|---|---|---|---|
+| **All** | 0.511 | 0.688 | **0.716** | 0.714 | 0.713 |
+| Easy | 0.716 | 0.849 | **0.868** | 0.865 | 0.865 |
+| Medium | 0.506 | 0.717 | **0.740** | 0.736 | 0.735 |
+| Hard | 0.319 | 0.500 | 0.543 | 0.543 | 0.541 |
+| BUS / CAF / PED / STR | 0.641 / 0.475 / 0.428 / 0.515 | 0.786 / 0.673 / 0.620 / 0.685 | 0.802 / 0.703 / 0.650 / 0.719 | 0.801 / 0.695 / 0.652 / 0.719 | 0.801 / 0.696 / 0.649 / 0.715 |
 
 **What it says**
 - **Fine-tuning helps everywhere** (pretrained → baseline): about +1.4 to +2.0 dB on every level and every noise type. Biggest gain on hard clips (+1.9 dB) and street noise (+2.0 dB).
 - **Easy-first is slightly below the baseline on every group** (−0.07 to −0.20 dB SI-SDR). It is not "better on easy, worse on hard": it's uniformly a little worse. ESTOI is basically tied (hard: 0.543 both).
 - **The model improves hard clips the most in absolute terms** (+11 dB SI-SDR vs +7.6 dB on easy clips), but hard clips stay far behind after cleaning (8.0 vs 18.2 dB).
 - **Noise type, after cleaning:** BUS easiest (15.2 dB), then CAF (13.3), STR (12.4), **PED hardest** (11.8 dB, ESTOI 0.650). Before cleaning, café has the 2nd-lowest ESTOI; Alina's "café is hard" holds for intelligibility of the noisy input, but after enhancement pedestrian noise is the hardest.
-- **Caveat** — Each setting has one run on 178 validation clips, so a 0.1 dB gap could be due to chance. The hard-first training log provides overall scores. Comparing difficulty levels and noise types for hard-first requires a separate evaluation.
+- **Hard-first** had lower SI-SDR than the baseline in every group. On hard clips it reached 7.724 dB, about 0.30 dB below the baseline and 0.18 dB below easy-first. Its easy-clip PESQ was slightly higher than both at 2.424.
+- **Caveat** — Each setting has one run on 178 validation clips, so a 0.1 dB gap could be due to chance.
 
