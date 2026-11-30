@@ -18,6 +18,9 @@ model:
     shuffle: true
     num_workers: 8
     pin_memory: true
+    curriculum: null # null = plain shuffle; easy_first or hard_first = CurriculumSampler (curriculum/sampler.py)
+    curriculum_epochs_per_stage: 10 # epochs before the next difficulty level is unlocked
+    curriculum_seed: 0
 
   validation_ds:
     manifest_filepath: ???

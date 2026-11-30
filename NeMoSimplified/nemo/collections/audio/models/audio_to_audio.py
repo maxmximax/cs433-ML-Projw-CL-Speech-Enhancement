@@ -215,6 +215,23 @@ class AudioToAudioModel(ModelPT, ABC):
 
         # Check if a custom sampler is provided in the config
         sampler = config.get('sampler', None)
+
+        # Curriculum learning (train set only): pick clips by SNR difficulty instead of plain shuffling
+        curriculum = config.get('curriculum', None)
+        if curriculum:
+            from curriculum.difficulty import load_levels
+            from curriculum.sampler import CurriculumSampler
+
+            levels = load_levels(config['manifest_filepath'])
+            if len(levels) != len(dataset):
+                raise RuntimeError(f'Curriculum: {len(levels)} manifest lines but {len(dataset)} dataset items')
+            sampler = CurriculumSampler(
+                levels,
+                epochs_per_stage=config.get('curriculum_epochs_per_stage', 10),
+                order=curriculum,
+                seed=config.get('curriculum_seed', 0),
+            )
+            logging.info(f'Curriculum learning on: order={curriculum}, {len(levels)} clips')
         
         dataloader_kwargs = {
             'dataset': dataset,

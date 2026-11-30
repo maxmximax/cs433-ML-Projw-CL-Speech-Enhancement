@@ -40,6 +40,8 @@ python examples/audio/audio_to_audio_train.py \
     trainer.devices=1 \
     trainer.accelerator=gpu \
     trainer.max_epochs="${EPOCHS:-200}" \
+    model.train_ds.curriculum="${CURRICULUM:-null}" \
+    model.train_ds.curriculum_epochs_per_stage="${STAGE_EPOCHS:-10}" \
     exp_manager.exp_dir="${EXP_DIR:-$HOME/experiments}" \
     exp_manager.name="pred_${MODE}" \
     exp_manager.create_wandb_logger="${WANDB:-false}" \
