@@ -95,7 +95,7 @@ Other words in the tables:
 
 ---
 
-## 3. Hard first
+### 3. Hard first, 30 Nov
 
 - **Settings** — Fine-tune `predictive.nemo` with `BATCH=1`, `EPOCHS=30`, `CURRICULUM=hard_first`, and `STAGE_EPOCHS=3`, as specified in the launch command.
 - **Schedule** — Epochs 0–2 used hard clips, epochs 3–5 added medium clips, and epoch 6 onward used all training clips.
