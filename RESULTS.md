@@ -140,3 +140,89 @@ Reminder: these are val scores and the best epoch was chosen on val, so they are
 - **Noise type, after cleaning:** BUS easiest (15.2 dB), then CAF (13.3), STR (12.4), **PED hardest** (11.8 dB, ESTOI 0.650). Before cleaning, café has the 2nd-lowest ESTOI; Alina's "café is hard" holds for intelligibility of the noisy input, but after enhancement pedestrian noise is the hardest.
 - **Caveat:** one run per setting and 178 val clips; a 0.1 dB gap could be chance. Hard-first (Gauthier) and a second seed would tell us more.
 
+
+### 3. Model Curriculum (Model CL), 30 Nov
+
+- **Objective:** progressively increase the number of active residual blocks in the NCSN++ network during training, instead of using all residual blocks from the beginning.
+- **Implementation:** implemented externally through a custom forward pass and a PyTorch Lightning callback, without modifying the installed NeMo source code.
+- **Settings:** fine-tune `predictive.nemo`, `BATCH=1`, `EPOCHS=30`, starting with 1 active residual block per resolution.
+- **Schedule:** progressively activate one additional residual block every 10 epochs:
+  - Epochs 0–9: 1/3 active blocks.
+  - Epochs 10–19: 2/3 active blocks.
+  - Epochs 20–29: 3/3 active blocks.
+- **DDP:** enabled `find_unused_parameters=True` to handle parameters belonging to inactive blocks during the early stages.
+- **Folder / log:** `/home/experiments/model_curriculum_30epochs`, training log from the Model CL run.
+- **Ran:** 30 epochs (all completed) from 17:42 until 19:05.
+
+**Result:** best SI-SDR **12.77 dB at epoch 21** (PESQ 1.83, ESTOI 0.705).
+
+| Epoch | 0 | 9 | 10 (2 blocks) | 19 | 20 (3 blocks) | 21 (best) | 29 (last) |
+|---|---|---|---|---|---|---|---|
+| SI-SDR | 9.47 | 11.66 | 12.05 | 12.48 | 12.76 | **12.77** | 12.63 |
+
+**Takeaway:**
+- Validation SI-SDR increases progressively throughout training.
+- Clear improvements occur when additional residual blocks are activated: from 11.66 dB at epoch 9 to 12.05 dB at epoch 10, and from 12.48 dB at epoch 19 to 12.76 dB at epoch 20.
+- The best result is reached at epoch 21, followed by a small decline towards the end of training.
+- Compared with the baseline (13.15 dB at epoch 3), Model CL is **0.38 dB lower** in best SI-SDR. It also has lower PESQ (1.83 vs. 1.87) and ESTOI (0.705 vs. 0.716).
+
+**Interpretation:** Model CL learns progressively as more of the network becomes active, but with this schedule it does not outperform standard fine-tuning. The baseline reaches its best result much earlier, whereas Model CL needs around 20 epochs to reach its peak.
+
+
+## Per-condition evaluation (val set), 30 Nov
+
+Made with `evaluate.py`, using the best `-EMA` checkpoint of each run. For Model CL, the selected checkpoint was:
+
+`/home/experiments/model_curriculum_30epochs/pred_finetune/checkpoints/pred_finetune--val_sisdr=12.7732-epoch=21-EMA.ckpt`
+
+Full Model CL output on GNoto: `/home/model_curriculum_eval.csv`.
+
+The overall SI-SDR (12.773 dB) matches the best validation score reported by `show_results.py` at epoch 21, confirming that the correct checkpoint was loaded.
+
+Reminder: these are validation scores, and the best epoch was selected using the validation set, so the results are slightly optimistic. The test set should be reserved for the final report.
+
+**SI-SDR (dB)**
+
+| Clips | n | Noisy | Model CL |
+|---|---|---|---|
+| **All** | 178 | 3.63 | **12.77** |
+| Easy (≥7 dB) | 55 | 10.62 | 17.94 |
+| Medium (0–7 dB) | 66 | 3.48 | 13.04 |
+| Hard (<0 dB) | 57 | −2.96 | 7.48 |
+| BUS | 44 | 3.91 | 14.70 |
+| CAF | 46 | 3.99 | 12.93 |
+| PED | 50 | 3.41 | 11.40 |
+| STR | 38 | 3.15 | 12.15 |
+
+**PESQ**
+
+| Clips | Noisy | Model CL |
+|---|---|---|
+| **All** | 1.16 | **1.83** |
+| Easy | 1.33 | 2.38 |
+| Medium | 1.10 | 1.80 |
+| Hard | 1.06 | 1.33 |
+| BUS / CAF / PED / STR | 1.25 / 1.11 / 1.13 / 1.13 | 2.09 / 1.72 / 1.69 / 1.84 |
+
+**ESTOI**
+
+| Clips | Noisy | Model CL |
+|---|---|---|
+| **All** | 0.511 | **0.705** |
+| Easy | 0.716 | 0.859 |
+| Medium | 0.506 | 0.725 |
+| Hard | 0.319 | 0.533 |
+| BUS / CAF / PED / STR | 0.641 / 0.475 / 0.428 / 0.515 | 0.795 / 0.684 / 0.636 / 0.718 |
+
+**What it says**
+
+- **Model CL improves the noisy input substantially:** overall SI-SDR increases from 3.63 to 12.77 dB (+9.15 dB), PESQ from 1.16 to 1.83, and ESTOI from 0.511 to 0.705.
+- **Easy clips are the best-performing group after enhancement:** 17.94 dB SI-SDR and 0.859 ESTOI.
+- **Hard clips remain the most difficult:** SI-SDR reaches 7.48 dB and ESTOI 0.533, despite a large improvement over the noisy input.
+- **Noise type:** BUS is easiest after enhancement (14.70 dB SI-SDR), followed by CAF (12.93), STR (12.15), and PED (11.40), which remains the hardest.
+- **Comparison with baseline:** Model CL reaches 12.77 dB overall SI-SDR, compared with 13.15 dB for the baseline (−0.38 dB). PESQ is also slightly lower (1.83 vs. 1.87), and ESTOI is 0.705 vs. 0.716.
+- **Comparison with Easy First:** Model CL is also slightly below Easy First in overall SI-SDR (12.77 vs. 13.04 dB), although the difference is small.
+
+**Takeaway:** Model CL successfully improves speech quality and intelligibility compared with the pretrained model's noisy input. However, progressive activation of residual blocks does not outperform standard fine-tuning in this experiment. The baseline remains the strongest overall configuration.
+
+**Caveat:** only one run was performed for each configuration, so small differences may be due to random variation. A second seed and a Hard-first experiment would help determine whether the observed differences are consistent.

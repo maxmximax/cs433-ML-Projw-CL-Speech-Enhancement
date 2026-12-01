@@ -42,6 +42,9 @@ from nemo.core.config import hydra_runner
 from nemo.utils import logging
 from nemo.utils.exp_manager import exp_manager
 
+# Added for model CL
+from curriculum.model_curriculum_callback import callback_from_environment
+from lightning.pytorch.strategies import DDPStrategy
 
 class ModelType(str, Enum):
     """Enumeration with the available model types."""
@@ -73,7 +76,25 @@ def get_model_class(model_type: ModelType):
 def main(cfg):
     logging.info(f'Hydra config: {OmegaConf.to_yaml(cfg, resolve=True)}')
 
-    trainer = pl.Trainer(**cfg.trainer)
+    # Modification for supporting model curriculum learning ----------
+    trainer_kwargs = OmegaConf.to_container(cfg.trainer, resolve=True)
+    model_curriculum_callback = callback_from_environment()
+    
+    if model_curriculum_callback is not None:
+        callbacks = list(trainer_kwargs.get("callbacks") or [])
+        callbacks.append(model_curriculum_callback)
+        trainer_kwargs["callbacks"] = callbacks
+    
+        # Progressive depth leaves some parameters unused in early stages.
+        # DDP must detect those unused parameters so later stages can activate them.
+        if trainer_kwargs.get("strategy") == "ddp":
+            trainer_kwargs["strategy"] = DDPStrategy(find_unused_parameters=True)
+    
+    trainer = pl.Trainer(**trainer_kwargs)
+    
+    #trainer = pl.Trainer(**cfg.trainer)  => previous code
+    # End of modification------------------------------------------
+    
     exp_manager(trainer, cfg.get("exp_manager", None))
 
     # Get model class
