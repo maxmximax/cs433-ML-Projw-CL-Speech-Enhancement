@@ -157,7 +157,7 @@ Reminder: these are val scores and the best epoch was chosen on val, so they are
 - **Caveat** — Each setting has one run on 178 validation clips, so a 0.1 dB gap could be due to chance.
 
 
-### 3. Model Curriculum (Model CL), 30 Nov
+### 4. Model Curriculum (Model CL), 30 Nov
 
 - **Objective:** progressively increase the number of active residual blocks in the NCSN++ network during training, instead of using all residual blocks from the beginning.
 - **Implementation:** implemented externally through a custom forward pass and a PyTorch Lightning callback, without modifying the installed NeMo source code.
