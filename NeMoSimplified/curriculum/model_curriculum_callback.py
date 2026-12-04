@@ -57,17 +57,17 @@ class ModelCurriculumCallback(Callback):
 
     ## The 3 Hooks call _apply_schedule method.
     
-    @override
+    #@override
     # once, when training begins
     def on_fit_start(self, trainer, pl_module):
         self._apply_schedule(trainer, pl_module)
         
-    @override
+    #override
     # at the start of every training epoch
     def on_train_epoch_start(self, trainer, pl_module):
         self._apply_schedule(trainer, pl_module)
     
-    @override
+    #override
     # before every validation run
     def on_validation_start(self, trainer, pl_module):
         # Also sets the intended stage during Lightning's initial sanity check.
