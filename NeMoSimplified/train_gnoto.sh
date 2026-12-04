@@ -8,7 +8,8 @@
 # (made with preprocessing/make_manifests.py).
 # finetune loads the pretrained checkpoint from $CKPT (default ~/predictive.nemo).
 #
-# Optional environment variables: BATCH, WORKERS, EPOCHS, EXP_DIR, CKPT, WANDB, CURRICULUM, STAGE_EPOCHS (see curriculum/README.md)
+# Optional environment variables: BATCH, WORKERS, EPOCHS, LR, PATIENCE, EXP_DIR, CKPT, WANDB,
+# CURRICULUM, STAGE_EPOCHS (see curriculum/README.md). Also used by scitas/train_kuma.sbatch.
 set -euo pipefail
 
 DATA=$(realpath "${1:?give the folder that holds dataset_train.json and dataset_val.json}")
@@ -40,13 +41,15 @@ python examples/audio/audio_to_audio_train.py \
     model.train_ds.batch_size="${BATCH:-4}" \
     model.validation_ds.batch_size=1 \
     model.train_ds.num_workers="${WORKERS:-2}" \
-    model.validation_ds.num_workers=2 \
+    model.validation_ds.num_workers="${WORKERS:-2}" \
+    model.optim.lr="${LR:-1e-4}" \
     trainer.devices=1 \
     trainer.accelerator=gpu \
     trainer.max_epochs="${EPOCHS:-200}" \
     model.train_ds.curriculum="${CURRICULUM:-null}" \
     model.train_ds.curriculum_epochs_per_stage="${STAGE_EPOCHS:-10}" \
     ++trainer.use_distributed_sampler=$DIST_SAMPLER \
+    exp_manager.early_stopping_callback_params.patience="${PATIENCE:-20}" \
     exp_manager.exp_dir="${EXP_DIR:-$HOME/experiments}" \
     exp_manager.name="pred_${MODE}" \
     exp_manager.create_wandb_logger="${WANDB:-false}" \
