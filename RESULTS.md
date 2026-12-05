@@ -28,6 +28,12 @@ All numbers are on the **validation set** (178 clips, 30 speakers the model neve
 | 17. Easy first, lr 1e-5, seed 2 (Kuma) | easy_first, 3 ep/stage | 28 (early stop) | 7 | 13.27 | 1.90 | 0.723 | +9.64 | +0.74 | +0.212 |
 | **Baseline, lr 1e-5, mean of 3 (runs 5, 14, 16)** | none (shuffle) | – | – | 13.26 ± 0.003 | 1.89 | 0.721 | +9.63 | +0.73 | +0.210 |
 | **Easy first, lr 1e-5, mean of 3 (runs 6, 15, 17)** | easy_first, 3 ep/stage | – | – | 13.28 ± 0.008 | 1.91 | 0.723 | +9.65 | +0.75 | +0.212 |
+| 18. Baseline, lr 3e-5, seed 1 (Kuma) | none (shuffle) | 24 (early stop) | 3 | 13.30 | 1.91 | 0.724 | +9.67 | +0.75 | +0.213 |
+| 19. Easy first, lr 3e-5, seed 1 (Kuma) | easy_first, 3 ep/stage | 28 (early stop) | 7 | 13.23 | 1.89 | 0.721 | +9.60 | +0.73 | +0.210 |
+| 20. Baseline, lr 3e-5, seed 2 (Kuma) | none (shuffle) | 24 (early stop) | 3 | 13.28 | 1.89 | 0.722 | +9.65 | +0.73 | +0.211 |
+| 21. Easy first, lr 3e-5, seed 2 (Kuma) | easy_first, 3 ep/stage | 25 (early stop) | 4 | 13.23 | 1.88 | 0.720 | +9.60 | +0.72 | +0.209 |
+| **Baseline, lr 3e-5, mean of 3 (runs 12, 18, 20)** | none (shuffle) | – | – | 13.29 ± 0.009 | 1.90 | 0.723 | +9.66 | +0.74 | +0.212 |
+| **Easy first, lr 3e-5, mean of 3 (runs 13, 19, 21)** | easy_first, 3 ep/stage | – | – | 13.23 ± 0.008 | 1.88 | 0.721 | +9.60 | +0.72 | +0.210 |
 | (bug) Easy only | stuck on easy, see run 1b | 5 (stopped) | 0 | 12.86 | 1.82 | 0.714 | +9.23 | +0.67 | +0.203 |
 
 ---
@@ -365,3 +371,45 @@ Curves (val SI-SDR):
 - The gain is consistent but very small, far below what a listener would notice.
 - Easy first peaks later (epoch 6 to 7 against 4 to 5), right after the last level comes in at epoch 6.
 - The seeds only vary the training. All runs are scored on the same 178 validation clips, so this spread doesn't include the uncertainty from which clips are in the validation set.
+
+### Per-condition evaluation of the seed runs (val set, lr 1e-5), 5 Dec
+Made with `evaluate.py` on the best `-EMA` checkpoint of each of the 6 runs (3 baseline, 3 easy first). Values are the mean over the 3 seeds. Output on Kuma: `~/experiments/eval_val_lr1e-5_seeds.txt` (per-seed tables) and `.csv` (per clip). The overall numbers match `show_results.py`, so the right checkpoints were loaded.
+
+| Clips | n | Noisy SI-SDR | Baseline SI-SDR | Easy first SI-SDR | Diff | Easy first wins all 3 seeds? | Diff PESQ |
+|---|---|---|---|---|---|---|---|
+| **All** | 178 | 3.63 | 13.261 | 13.277 | **+0.016** | yes | +0.016 |
+| Easy (≥7 dB) | 55 | 10.62 | 18.302 | 18.313 | +0.010 | no | +0.015 |
+| Medium (0-7 dB) | 66 | 3.48 | 13.471 | 13.485 | +0.013 | yes | +0.020 |
+| Hard (<0 dB) | 57 | -2.96 | 8.153 | 8.177 | +0.024 | no | +0.010 |
+| BUS | 44 | 3.91 | 15.374 | 15.371 | -0.003 | no | +0.010 |
+| CAF | 46 | 3.99 | 13.343 | 13.324 | -0.018 | no | +0.021 |
+| PED | 50 | 3.41 | 11.958 | 11.948 | -0.010 | no | +0.016 |
+| STR | 38 | 3.15 | 12.431 | 12.543 | **+0.112** | yes | +0.016 |
+
+ESTOI is tied everywhere (differences ≤ 0.002) except street noise (0.722 against 0.730).
+
+**What it says:**
+- **The SI-SDR gain comes from street noise.** Easy first is +0.11 dB on STR clips, consistent over all 3 seeds, and about zero (-0.02 to 0.00) on the other 3 noise types. Street clips alone account for the whole overall +0.016 dB.
+- **By difficulty level** the gain is small everywhere (+0.01 to +0.02 dB), slightly larger on hard clips, but not consistent across seeds there.
+- **PESQ** is a bit higher with easy first in every group (+0.01 to +0.02), so the perceived-quality gain is broader than the SI-SDR one.
+- Why street noise: not known yet. A guess to check: street noise is more varied (traffic, horns), and seeing clean-ish versions of it first may help. Next would be crossing noise type with difficulty level.
+- Caveat: 38 street clips, one validation set. The test set will tell whether this holds.
+
+### 18 to 21. Repeat runs with seeds at lr 3e-5, 5 Dec
+- **Why:** at lr 3e-5 the single runs (12, 13) had easy first 0.07 dB below the baseline, the opposite of lr 1e-5. Is that real?
+- **Settings:** same as runs 12 and 13, plus `SEED=1` or `SEED=2`. Folders `~/experiments/ft_<baseline|easy_first>_lr3e-5_s<1|2>` (jobs 5210265 to 5210268), 37 to 43 min each.
+
+| Seed | Baseline SI-SDR (best epoch) | Easy first SI-SDR (best epoch) |
+|---|---|---|
+| none (runs 12, 13) | 13.286 (4) | 13.217 (4) |
+| 1 (runs 18, 19) | 13.298 (3) | 13.231 (7) |
+| 2 (runs 20, 21) | 13.280 (3) | 13.229 (4) |
+| **Mean ± std (n = 3)** | **13.288 ± 0.009** | **13.226 ± 0.008** |
+
+PESQ 1.898 ± 0.009 against 1.882 ± 0.004, ESTOI 0.723 against 0.721.
+
+**Takeaway:**
+- At lr 3e-5, all 3 baseline runs beat all 3 easy-first runs: **-0.062 dB** for easy first, Welch t-test p = 0.001. This one is clearly real.
+- At lr 1e-5 it was the other way round, +0.016 dB for easy first (p = 0.06).
+- So the effect of the curriculum depends on the learning rate: a tiny gain at lr 1e-5, a clear loss at lr 3e-5. A guess to check: at the higher rate, the 3 easy-only epochs push the pretrained model further toward easy clips, and it doesn't fully recover.
+- Best overall is a tie: baseline at lr 3e-5 (13.288) and easy first at lr 1e-5 (13.277) are 0.011 dB apart.
