@@ -1,6 +1,6 @@
 #!/bin/bash
 # Train the CR model on one Kuma L40S (48 GB). Wraps train_gnoto.sh, so every variable it
-# reads works here too (BATCH, WORKERS, EPOCHS, LR, PATIENCE, EXP_DIR, CKPT,
+# reads works here too (BATCH, WORKERS, EPOCHS, LR, PATIENCE, SEED, EXP_DIR, CKPT,
 # CURRICULUM, STAGE_EPOCHS, MODEL_CURRICULUM*).
 #
 # Usage, from NeMoSimplified/ (sbatch passes your current environment to the job):
@@ -32,7 +32,7 @@ cd "${SLURM_SUBMIT_DIR:-$PWD}"   # NeMoSimplified/
 echo "job $SLURM_JOB_ID on $(hostname), started $(date)"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 python -c "import torch; assert torch.cuda.is_available(), 'no GPU'; print('cuda ok:', torch.cuda.get_device_name(0))"
-env | grep -E '^(BATCH|WORKERS|EPOCHS|LR|PATIENCE|EXP_DIR|CKPT|CURRICULUM|STAGE_EPOCHS|MODEL_CURRICULUM.*)=' | sort || true
+env | grep -E '^(BATCH|WORKERS|EPOCHS|LR|PATIENCE|SEED|EXP_DIR|CKPT|CURRICULUM|STAGE_EPOCHS|MODEL_CURRICULUM.*)=' | sort || true
 
 export WORKERS=${WORKERS:-6}
 bash train_gnoto.sh "$@"

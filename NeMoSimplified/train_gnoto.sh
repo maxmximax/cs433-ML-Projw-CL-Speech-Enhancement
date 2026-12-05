@@ -8,7 +8,7 @@
 # (made with preprocessing/make_manifests.py).
 # finetune loads the pretrained checkpoint from $CKPT (default ~/predictive.nemo).
 #
-# Optional environment variables: BATCH, WORKERS, EPOCHS, LR, PATIENCE, EXP_DIR, CKPT, WANDB,
+# Optional environment variables: BATCH, WORKERS, EPOCHS, LR, PATIENCE, SEED, EXP_DIR, CKPT, WANDB,
 # CURRICULUM, STAGE_EPOCHS (see curriculum/README.md). Also used by scitas/train_kuma.sbatch.
 set -euo pipefail
 
@@ -48,6 +48,8 @@ python examples/audio/audio_to_audio_train.py \
     trainer.max_epochs="${EPOCHS:-200}" \
     model.train_ds.curriculum="${CURRICULUM:-null}" \
     model.train_ds.curriculum_epochs_per_stage="${STAGE_EPOCHS:-10}" \
+    model.train_ds.curriculum_seed="${SEED:-0}" \
+    ++seed="${SEED:-null}" \
     ++trainer.use_distributed_sampler=$DIST_SAMPLER \
     exp_manager.early_stopping_callback_params.patience="${PATIENCE:-20}" \
     exp_manager.exp_dir="${EXP_DIR:-$HOME/experiments}" \

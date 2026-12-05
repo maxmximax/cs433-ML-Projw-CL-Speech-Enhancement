@@ -76,6 +76,11 @@ def get_model_class(model_type: ModelType):
 def main(cfg):
     logging.info(f'Hydra config: {OmegaConf.to_yaml(cfg, resolve=True)}')
 
+    # SEED in train_gnoto.sh sets cfg.seed: fixes Python, numpy and torch randomness
+    # (weight init, shuffling, random 2 s crops) so a run can be repeated.
+    if cfg.get('seed') is not None:
+        pl.seed_everything(int(cfg.seed), workers=True)
+
     # Modification for supporting model curriculum learning ----------
     trainer_kwargs = OmegaConf.to_container(cfg.trainer, resolve=True)
     model_curriculum_callback = callback_from_environment()
