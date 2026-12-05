@@ -22,6 +22,12 @@ All numbers are on the **validation set** (178 clips, 30 speakers the model neve
 | 11. Easy first, lr 3e-6 (Kuma) | easy_first, 3 ep/stage | 30 (all) | 11 | 13.25 | 1.89 | 0.721 | +9.62 | +0.74 | +0.210 |
 | 12. Baseline, lr 3e-5 (Kuma) | none (shuffle) | 25 (early stop) | 4 | **13.29** | 1.89 | 0.723 | +9.66 | +0.74 | +0.212 |
 | 13. Easy first, lr 3e-5 (Kuma) | easy_first, 3 ep/stage | 25 (early stop) | 4 | 13.22 | 1.88 | 0.722 | +9.59 | +0.72 | +0.211 |
+| 14. Baseline, lr 1e-5, seed 1 (Kuma) | none (shuffle) | 25 (early stop) | 4 | 13.26 | 1.89 | 0.721 | +9.63 | +0.73 | +0.210 |
+| 15. Easy first, lr 1e-5, seed 1 (Kuma) | easy_first, 3 ep/stage | 28 (early stop) | 7 | 13.27 | 1.91 | 0.722 | +9.64 | +0.75 | +0.211 |
+| 16. Baseline, lr 1e-5, seed 2 (Kuma) | none (shuffle) | 26 (early stop) | 5 | 13.26 | 1.89 | 0.721 | +9.63 | +0.73 | +0.210 |
+| 17. Easy first, lr 1e-5, seed 2 (Kuma) | easy_first, 3 ep/stage | 28 (early stop) | 7 | 13.27 | 1.90 | 0.723 | +9.64 | +0.74 | +0.212 |
+| **Baseline, lr 1e-5, mean of 3 (runs 5, 14, 16)** | none (shuffle) | – | – | 13.26 ± 0.003 | 1.89 | 0.721 | +9.63 | +0.73 | +0.210 |
+| **Easy first, lr 1e-5, mean of 3 (runs 6, 15, 17)** | easy_first, 3 ep/stage | – | – | 13.28 ± 0.008 | 1.91 | 0.723 | +9.65 | +0.75 | +0.212 |
 | (bug) Easy only | stuck on easy, see run 1b | 5 (stopped) | 0 | 12.86 | 1.82 | 0.714 | +9.23 | +0.67 | +0.203 |
 
 ---
@@ -333,3 +339,29 @@ Curves (val SI-SDR):
 | 13. Easy first, 3e-5 | 12.94 | 12.91 | 13.22 (best) | 13.12 | 12.74 (ep 24) |
 
 **Takeaway:** from 3e-6 to 3e-5 the best score barely moves (13.22 to 13.29 dB). Only 1e-4 is clearly worse. A smaller rate mostly shifts the peak later (epoch 10 to 11 at 3e-6 against epoch 4 at 3e-5) and slows the overfitting after it. Easy first against baseline goes from -0.07 to +0.03 dB depending on the rate, with no consistent sign, so with one run each it is a tie. We keep 1e-5 as the default fine-tuning rate.
+
+### 14 to 17. Repeat runs with seeds (baseline and easy first, lr 1e-5), 5 Dec
+- **Why:** every result above is one run, so we couldn't tell whether gaps of a few hundredths of a dB are real or chance.
+- **Settings:** same as runs 5 and 6 (fine-tune, lr 1e-5, 30 epochs, patience 20, easy first with 3 epochs per stage), plus `SEED=1` or `SEED=2`. `SEED` fixes the training randomness (weight init, shuffle order, random 2 s crops) and the curriculum's clip order (added in `972d068`).
+- **Folders:** `~/experiments/ft_<baseline|easy_first>_lr1e-5_s<1|2>` (jobs 5210088 to 5210091). All 4 ran at the same time, 44 to 49 min each.
+- Runs 5 and 6 (no seed) count as the third run of each setting.
+
+| Seed | Baseline SI-SDR (best epoch) | Easy first SI-SDR (best epoch) |
+|---|---|---|
+| none (runs 5, 6) | 13.263 (4) | 13.286 (6) |
+| 1 (runs 14, 15) | 13.262 (4) | 13.271 (7) |
+| 2 (runs 16, 17) | 13.258 (5) | 13.274 (7) |
+| **Mean ± std (n = 3)** | **13.261 ± 0.003** | **13.277 ± 0.008** |
+
+| Metric | Baseline | Easy first |
+|---|---|---|
+| SI-SDR (dB) | 13.261 ± 0.003 | 13.277 ± 0.008 |
+| PESQ | 1.889 ± 0.002 | 1.905 ± 0.008 |
+| ESTOI | 0.721 ± 0.000 | 0.723 ± 0.001 |
+
+**Takeaway:**
+- Runs are very repeatable: the 3 baseline runs fall within 0.005 dB of each other, easy first within 0.015 dB.
+- At lr 1e-5, all 3 easy-first runs beat all 3 baseline runs: +0.016 dB SI-SDR and +0.016 PESQ on average. Welch t-test on SI-SDR: p = 0.06 (n = 3 each), so borderline.
+- The gain is consistent but very small, far below what a listener would notice.
+- Easy first peaks later (epoch 6 to 7 against 4 to 5), right after the last level comes in at epoch 6.
+- The seeds only vary the training. All runs are scored on the same 178 validation clips, so this spread doesn't include the uncertainty from which clips are in the validation set.
