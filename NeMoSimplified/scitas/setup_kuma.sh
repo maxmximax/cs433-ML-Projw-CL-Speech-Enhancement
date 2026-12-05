@@ -19,7 +19,8 @@ if [ ! -d "$VENV" ]; then
 fi
 source "$VENV/bin/activate"
 pip install --upgrade pip
-pip install torch torchaudio
+# Kuma GPU nodes have driver CUDA 12.6: the default pip torch (CUDA 13) cannot use them.
+pip install torch==2.9.1 torchaudio==2.9.1 --index-url https://download.pytorch.org/whl/cu126
 pip install -r requirements-gnoto.txt
 
 python -c "import torch, lightning; print('torch', torch.__version__, 'lightning', lightning.__version__)"

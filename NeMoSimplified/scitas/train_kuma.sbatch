@@ -1,5 +1,5 @@
 #!/bin/bash
-# Train the CR model on one Kuma H100. Wraps train_gnoto.sh, so every variable it
+# Train the CR model on one Kuma L40S (48 GB). Wraps train_gnoto.sh, so every variable it
 # reads works here too (BATCH, WORKERS, EPOCHS, LR, PATIENCE, EXP_DIR, CKPT,
 # CURRICULUM, STAGE_EPOCHS, MODEL_CURRICULUM*).
 #
@@ -12,14 +12,14 @@
 #   EXP_DIR=~/experiments/smoke EPOCHS=1 sbatch --time=00:45:00 \
 #     --job-name=smoke scitas/train_kuma.sbatch ~/data/pvqd_enh_chime scratch
 #
-#SBATCH --partition=h100
+#SBATCH --partition=l40s   # course QOS "academic" is denied on h100
 #SBATCH --account=cs-433
 #SBATCH --qos=academic
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=64G
+#SBATCH --mem=40G   # keep <= ~5.9 GB per CPU core
 #SBATCH --time=2-00:00:00
 #SBATCH --output=slurm_logs/%x-%j.out
 #SBATCH --error=slurm_logs/%x-%j.out
