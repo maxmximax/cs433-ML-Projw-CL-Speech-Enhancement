@@ -9,9 +9,19 @@ All numbers are on the **validation set** (178 clips, 30 speakers the model neve
 |---|---|---|---|---|---|---|---|---|---|
 | Noisy input (no model) | – | – | – | 3.63 | 1.16 | 0.511 | 0 | 0 | 0 |
 | 0. Pretrained only (no fine-tuning) | – | 0 | – | 11.47 | 1.71 | 0.688 | +7.85 | +0.56 | +0.177 |
-| 1. Baseline | none (shuffle) | 24 (early stop) | 3 | **13.15** | 1.87 | 0.716 | +9.53 | +0.71 | +0.205 |
+| 1. Baseline | none (shuffle) | 24 (early stop) | 3 | 13.15 | 1.87 | 0.716 | +9.53 | +0.71 | +0.205 |
 | 2. Easy first | easy_first, 3 ep/stage | 30 (all) | 10 | 13.04 | 1.86 | 0.714 | +9.41 | +0.70 | +0.203 |
 | 3. Hard first | hard_first, 3 ep/stage | 29 (through epoch 28) | 8 | 12.975 | 1.853 | 0.713 | +9.35 | +0.69 | +0.202 |
+| 4. Model curriculum | 1 to 3 res. blocks, 10 ep/stage | 30 (all) | 21 | 12.77 | 1.83 | 0.705 | +9.15 | +0.67 | +0.194 |
+| 5. Baseline, lr 1e-5 (Kuma) | none (shuffle) | 25 (early stop) | 4 | 13.26 | 1.89 | 0.721 | +9.64 | +0.74 | +0.210 |
+| 6. Easy first, lr 1e-5 (Kuma) | easy_first, 3 ep/stage | 27 (early stop) | 6 | **13.29** | 1.91 | 0.723 | +9.66 | +0.76 | +0.212 |
+| 7. From scratch, baseline (Kuma) | none (shuffle) | 135 (early stop) | 34 | 11.61 | 1.66 | 0.661 | +7.99 | +0.50 | +0.150 |
+| 8. From scratch, easy first (Kuma) | easy_first, 100 ep/stage | 302 (early stop) | 201 | 11.15 | 1.66 | 0.654 | +7.53 | +0.50 | +0.143 |
+| 9. From scratch, easy first (Kuma) | easy_first, 20 ep/stage | 142 (early stop) | 41 | 11.57 | 1.67 | 0.662 | +7.94 | +0.51 | +0.151 |
+| 10. Baseline, lr 3e-6 (Kuma) | none (shuffle) | 30 (all) | 10 | 13.23 | 1.88 | 0.720 | +9.60 | +0.73 | +0.209 |
+| 11. Easy first, lr 3e-6 (Kuma) | easy_first, 3 ep/stage | 30 (all) | 11 | 13.25 | 1.89 | 0.721 | +9.62 | +0.74 | +0.210 |
+| 12. Baseline, lr 3e-5 (Kuma) | none (shuffle) | 25 (early stop) | 4 | **13.29** | 1.89 | 0.723 | +9.66 | +0.74 | +0.212 |
+| 13. Easy first, lr 3e-5 (Kuma) | easy_first, 3 ep/stage | 25 (early stop) | 4 | 13.22 | 1.88 | 0.722 | +9.59 | +0.72 | +0.211 |
 | (bug) Easy only | stuck on easy, see run 1b | 5 (stopped) | 0 | 12.86 | 1.82 | 0.714 | +9.23 | +0.67 | +0.203 |
 
 ---
@@ -242,3 +252,84 @@ Reminder: these are validation scores, and the best epoch was selected using the
 **Takeaway:** Model CL successfully improves speech quality and intelligibility compared with the pretrained model's noisy input. However, progressive activation of residual blocks does not outperform standard fine-tuning in this experiment. The baseline remains the strongest overall configuration.
 
 **Caveat:** only one run was performed for each configuration, so small differences may be due to random variation. A second seed and a Hard-first experiment would help determine whether the observed differences are consistent.
+
+
+## Runs on SCITAS Kuma (L40S), 4 Dec
+
+All runs below used one L40S GPU on Kuma, batch 1, about 1.5 min per epoch (GNoto: 4.4 min). Launched with `scitas/train_kuma.sbatch` (usage in its header). Folders on Kuma: `~/experiments/<run>`, logs: `NeMoSimplified/slurm_logs/<run>-<jobid>.out`. Per-epoch table: `python show_results.py ~/experiments/<run>`.
+
+### 5. Baseline, lr 1e-5 (fine-tune), 4 Dec
+- **Settings:** same as run 1, but `LR=1e-5`. Alina said the 1e-4 in `predictive.yaml` is her from-scratch rate, probably too high for fine-tuning. Patience 20.
+- **Folder:** `~/experiments/ft_baseline_lr1e-5` (job 5199214). Early stop after epoch 24, 38 min.
+- **Result:** best SI-SDR **13.263 dB at epoch 4** (PESQ 1.891, ESTOI 0.721).
+
+| Epoch | 0 | 2 | 4 (best) | 10 | 24 (last) |
+|---|---|---|---|---|---|
+| SI-SDR | 12.92 | 13.21 | 13.26 | 13.16 | 12.80 |
+
+### 6. Easy first, lr 1e-5 (fine-tune), 4 Dec
+- **Settings:** same as run 2 (`easy_first`, 3 epochs per stage), but `LR=1e-5`. Patience 20.
+- **Folder:** `~/experiments/ft_easy_first_lr1e-5` (job 5199215). Early stop after epoch 26, 40 min.
+- **Result:** best SI-SDR **13.286 dB at epoch 6** (PESQ 1.911, ESTOI 0.723).
+
+| Epoch | 0 | 2 (easy only) | 3 (medium in) | 6 (all in, best) | 10 | 26 (last) |
+|---|---|---|---|---|---|---|
+| SI-SDR | 12.77 | 12.97 | 13.18 | 13.29 | 13.23 | 12.79 |
+
+**Takeaway (runs 5 and 6):** the lower learning rate helps both. The baseline gains 0.11 dB (13.15 to 13.26) and easy first gains 0.25 dB (13.04 to 13.29). Easy first now ends 0.02 dB above the baseline instead of 0.11 dB below it. With one run on 178 clips, that is a tie, not a win. Overfitting also comes later: at lr 1e-4 the baseline had dropped to 12.96 by epoch 10, at lr 1e-5 it still has 13.16 there.
+
+### 7. From scratch, baseline, 4 Dec
+- **Settings:** `init_from_nemo_model=null` (no pretrained weights), lr 1e-4, up to 1000 epochs, patience 100.
+- **Folder:** `~/experiments/scratch_baseline` (job 5199212). Early stop after epoch 134, 3 h 23 min.
+- **Result:** best SI-SDR **11.611 dB at epoch 34** (PESQ 1.657, ESTOI 0.661).
+
+| Epoch | 0 | 5 | 10 | 20 | 34 (best) | 56 |
+|---|---|---|---|---|---|---|
+| SI-SDR | 4.32 | 9.82 | 10.81 | 11.44 | 11.61 | 11.44 |
+
+**Takeaway:** it learns quickly, then stops at about the level of the pretrained model used as is (11.47), and 1.65 dB below fine-tuning (13.26). With only 0.8 h of training audio, the WSJ0 pretraining is worth a lot.
+
+### 8. From scratch, easy first, 100 epochs per stage, 4 Dec
+- **Settings:** same as run 7, plus `CURRICULUM=easy_first STAGE_EPOCHS=100`: epochs 0-99 easy, 100-199 easy + medium, 200 onward all clips.
+- **Folder:** `~/experiments/scratch_easy_first` (job 5199213).
+- **Result:** early stop after epoch 301 (7 h 51 min). Best SI-SDR **11.150 dB at epoch 201** (PESQ 1.656, ESTOI 0.654). Last epoch: 10.87.
+
+| Epoch | 0 | 19 | 99 | 100 (medium in) | 199 | 200 (all in) | 201 (best) |
+|---|---|---|---|---|---|---|---|
+| SI-SDR | 3.08 | 9.54 | 9.15 | 10.92 | 10.64 | 11.14 | 11.15 |
+
+**Takeaway:** every stage plateaus within about 20 epochs and then stays flat or drifts down (the easy-only stage peaked at 9.65 at epoch 17). So most of each 100-epoch stage is wasted, and the run is 0.46 dB below the scratch baseline.
+
+### 9. From scratch, easy first, 20 epochs per stage, 4-5 Dec
+- **Settings:** same as run 8, but `STAGE_EPOCHS=20`: epochs 0-19 easy, 20-39 easy + medium, 40 onward all clips.
+- **Folder:** `~/experiments/scratch_easy_first_s20` (job 5202853). Early stop after epoch 141, 3 h 32 min.
+- **Result:** best SI-SDR **11.569 dB at epoch 41** (PESQ 1.667, ESTOI 0.662).
+
+| Epoch | 0 | 19 | 20 (medium in) | 39 | 40 (all in) | 41 (best) | 60 | 141 (last) |
+|---|---|---|---|---|---|---|---|---|
+| SI-SDR | 5.31 | 9.43 | 10.92 | 11.01 | 11.52 | 11.57 | 11.30 | 11.12 |
+
+**Takeaway (runs 7 to 9):** shorter stages fix most of the damage: 11.57 dB with 20 epochs per stage against 11.15 dB with 100. Each new stage gives a jump right away (+1.5 dB when medium clips come in, +0.5 dB when hard clips come in). Still, the curriculum ends 0.04 dB below the scratch baseline (11.61), so from scratch it doesn't help either, it just takes longer.
+
+### 10 to 13. Learning-rate sweep for fine-tuning, 5 Dec
+Same setup as runs 5 and 6 (fine-tune `predictive.nemo`, 30 epochs, patience 20, easy first with 3 epochs per stage), only the learning rate changes. Folders: `~/experiments/ft_<baseline|easy_first>_lr<rate>` (jobs 5203085 to 5203088).
+
+Best val SI-SDR per learning rate (best epoch in brackets):
+
+| lr | Baseline | Easy first | Easy first minus baseline |
+|---|---|---|---|
+| 1e-4 (runs 1, 2) | 13.15 (3) | 13.04 (10) | -0.11 |
+| 3e-5 (runs 12, 13) | **13.29** (4) | 13.22 (4) | -0.07 |
+| 1e-5 (runs 5, 6) | 13.26 (4) | **13.29** (6) | +0.03 |
+| 3e-6 (runs 10, 11) | 13.23 (10) | 13.25 (11) | +0.02 |
+
+Curves (val SI-SDR):
+
+| Run | ep 0 | ep 2 | ep 4 | ep 10 | last |
+|---|---|---|---|---|---|
+| 10. Baseline, 3e-6 | 12.64 | 13.05 | – | 13.23 (best) | 13.02 (ep 29) |
+| 11. Easy first, 3e-6 | 12.52 | 12.86 | – | 13.25 (ep 11, best) | 13.05 (ep 29) |
+| 12. Baseline, 3e-5 | 13.08 | 13.28 | 13.29 (best) | 13.12 | 12.75 (ep 24) |
+| 13. Easy first, 3e-5 | 12.94 | 12.91 | 13.22 (best) | 13.12 | 12.74 (ep 24) |
+
+**Takeaway:** from 3e-6 to 3e-5 the best score barely moves (13.22 to 13.29 dB). Only 1e-4 is clearly worse. A smaller rate mostly shifts the peak later (epoch 10 to 11 at 3e-6 against epoch 4 at 3e-5) and slows the overfitting after it. Easy first against baseline goes from -0.07 to +0.03 dB depending on the rate, with no consistent sign, so with one run each it is a tie. We keep 1e-5 as the default fine-tuning rate.
