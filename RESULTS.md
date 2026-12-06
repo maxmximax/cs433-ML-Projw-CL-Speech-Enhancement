@@ -34,6 +34,8 @@ All numbers are on the **validation set** (178 clips, 30 speakers the model neve
 | 21. Easy first, lr 3e-5, seed 2 (Kuma) | easy_first, 3 ep/stage | 25 (early stop) | 4 | 13.23 | 1.88 | 0.720 | +9.60 | +0.72 | +0.209 |
 | **Baseline, lr 3e-5, mean of 3 (runs 12, 18, 20)** | none (shuffle) | – | – | 13.29 ± 0.009 | 1.90 | 0.723 | +9.66 | +0.74 | +0.212 |
 | **Easy first, lr 3e-5, mean of 3 (runs 13, 19, 21)** | easy_first, 3 ep/stage | – | – | 13.23 ± 0.008 | 1.88 | 0.721 | +9.60 | +0.72 | +0.210 |
+| 22. Hard first, lr 1e-5, seed 1 (Kuma) | hard_first, 3 ep/stage | 28 | 7 | 13.14 | 1.86 | 0.717 | +9.51 | +0.70 | +0.206 |
+| 23. Hard first, lr 1e-5, seed 2 (Kuma) | hard_first, 3 ep/stage | 28 | 7 | 13.15 | 1.87 | 0.717 | +9.52 | +0.71 | +0.206 |
 | (bug) Easy only | stuck on easy, see run 1b | 5 (stopped) | 0 | 12.86 | 1.82 | 0.714 | +9.23 | +0.67 | +0.203 |
 
 ---
@@ -413,3 +415,15 @@ PESQ 1.898 ± 0.009 against 1.882 ± 0.004, ESTOI 0.723 against 0.721.
 - At lr 1e-5 it was the other way round, +0.016 dB for easy first (p = 0.06).
 - So the effect of the curriculum depends on the learning rate: a tiny gain at lr 1e-5, a clear loss at lr 3e-5. A guess to check: at the higher rate, the 3 easy-only epochs push the pretrained model further toward easy clips, and it doesn't fully recover.
 - Best overall is a tie: baseline at lr 3e-5 (13.288) and easy first at lr 1e-5 (13.277) are 0.011 dB apart.
+
+### 22 to 23. Hard-first fine-tuning at lr 1e-5, 6 Dec
+
+- **Settings** — Fine-tuned `predictive.nemo` with batch size 1, three epochs per curriculum stage, a 30-epoch cap, and early-stopping patience of 20. Both runs logged 28 validation epochs (0–27), consistent with early stopping after epoch 7.
+- **Folders on Kuma** — `~/experiments/ft_hard_first_lr1e-5_s1_20261206_125006` and `~/experiments/ft_hard_first_lr1e-5_s2_20261206_125006`.
+
+| Seed | Baseline SI-SDR (dB) | Easy-first SI-SDR (dB) | Hard-first SI-SDR (dB) | Hard-first best epoch | Hard-first PESQ | Hard-first ESTOI |
+|---|---|---|---|---|---|---|
+| 1 | 13.262 | 13.271 | 13.142 | 7 | 1.863 | 0.717 |
+| 2 | 13.258 | 13.274 | 13.152 | 7 | 1.866 | 0.717 |
+
+Across the two matched seeds, hard first averaged **13.147 dB**, trailing baseline by **0.113 dB** and easy first by **0.126 dB** on validation SI-SDR. Both comparisons favored the other method on each seed.
