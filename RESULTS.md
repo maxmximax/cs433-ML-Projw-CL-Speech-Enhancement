@@ -36,6 +36,9 @@ All numbers are on the **validation set** (178 clips, 30 speakers the model neve
 | **Easy first, lr 3e-5, mean of 3 (runs 13, 19, 21)** | easy_first, 3 ep/stage | – | – | 13.23 ± 0.008 | 1.88 | 0.721 | +9.60 | +0.72 | +0.210 |
 | 22. Hard first, lr 1e-5, seed 1 (Kuma) | hard_first, 3 ep/stage | 28 | 7 | 13.14 | 1.86 | 0.717 | +9.51 | +0.70 | +0.206 |
 | 23. Hard first, lr 1e-5, seed 2 (Kuma) | hard_first, 3 ep/stage | 28 | 7 | 13.15 | 1.87 | 0.717 | +9.52 | +0.71 | +0.206 |
+| 24. Hard first, lr 3e-5, seed 1 (Kuma) | hard_first, 3 ep/stage | 25 | 4 | 13.11 | 1.84 | 0.717 | +9.48 | +0.68 | +0.206 |
+| 25. Hard first, lr 3e-5, seed 2 (Kuma) | hard_first, 3 ep/stage | 24 | 3 | 13.11 | 1.84 | 0.716 | +9.48 | +0.68 | +0.205 |
+| 26. From scratch, hard first (Kuma) | hard_first, 20 ep/stage | 145 | 44 | 11.33 | 1.64 | 0.658 | +7.70 | +0.48 | +0.147 |
 | (bug) Easy only | stuck on easy, see run 1b | 5 (stopped) | 0 | 12.86 | 1.82 | 0.714 | +9.23 | +0.67 | +0.203 |
 
 ---
@@ -427,3 +430,23 @@ PESQ 1.898 ± 0.009 against 1.882 ± 0.004, ESTOI 0.723 against 0.721.
 | 2 | 13.258 | 13.274 | 13.152 | 7 | 1.866 | 0.717 |
 
 Across the two matched seeds, hard first averaged **13.147 dB**, trailing baseline by **0.113 dB** and easy first by **0.126 dB** on validation SI-SDR. Both comparisons favored the other method on each seed.
+
+### 24 to 25. Hard-first fine-tuning at lr 3e-5, 6 Dec
+
+- **Settings** — Same as runs 22 and 23, with lr 3e-5. Seeds 1 and 2 logged 25 and 24 validation epochs, respectively, consistent with early stopping at patience 20.
+- **Folders on Kuma** — `~/experiments/ft_hard_first_lr3e-5_s1_20261206_154334` and `~/experiments/ft_hard_first_lr3e-5_s2_20261206_154334`.
+
+| Seed | Baseline SI-SDR (dB) | Easy-first SI-SDR (dB) | Hard-first SI-SDR (dB) | Hard-first best epoch | Hard-first PESQ | Hard-first ESTOI |
+|---|---|---|---|---|---|---|
+| 1 | 13.298 | 13.231 | 13.110 | 4 | 1.842 | 0.717 |
+| 2 | 13.280 | 13.229 | 13.113 | 3 | 1.838 | 0.716 |
+
+Across the two matched seeds, hard first averaged **13.112 dB**, about **0.178 dB** below the baseline and **0.119 dB** below easy first.
+
+### 26. From scratch, hard first, 20 epochs per stage, 6–7 Dec
+
+- **Settings** — Same as run 9 (lr 1e-4, batch size 1, up to 1,000 epochs, patience 100), with hard clips at epochs 0–19, hard and medium clips at epochs 20–39, and all clips from epoch 40.
+- **Folder on Kuma** — `~/experiments/scratch_hard_first_lr1e-4_s20_20261206_155106`.
+- **Result** — Best validation SI-SDR was **11.333 dB at epoch 44** (PESQ 1.640, ESTOI 0.658). The run logged 145 validation epochs, consistent with early stopping at patience 100.
+
+Hard first scored **0.236 dB below** the 20-epoch easy-first schedule in run 9 (11.569 dB at epoch 41) and **0.278 dB below** the scratch baseline in run 7 (11.611 dB at epoch 34). Each configuration has one run.
