@@ -589,3 +589,47 @@ SI-SDR, mean of 3 seeds for the fine-tuned models (Δ = improvement over the noi
 - **Pathological voices are the hard case, and fine-tuning on PVQD is what helps them:** the pretrained model's healthy-pathological gap of 3.6 dB drops to 1.9 dB after fine-tuning (val: 3.0 → 1.45). On test, pathological clips start *less* noisy than healthy ones (4.51 against 4.01 dB) and still end lower, so the gap is not an SNR effect.
 - **Pretraining matters:** from scratch is about 1.7 dB below fine-tuning, level with the pretrained model alone. Its gap (2.1 dB) is smaller than the pretrained model's but it is worse on both groups.
 - Caveat: 175 clips and 9 healthy speakers; per-condition rows have 38 to 72 clips.
+
+---
+
+## Where the street-noise gain comes from (val and test), 7 Dec
+
+Easy first beats the baseline by +0.11 dB SI-SDR on street-noise (STR) clips, on val and on test, with every seed, and by about zero elsewhere. To see why, the per-clip scores (same CSVs as above, no new runs) are split by noise type **and** difficulty level. Diff = easy first minus baseline, mean of 3 seeds each; (Y) = all 3 easy-first seeds above all 3 baseline seeds.
+
+**Diff by noise type × level (SI-SDR, dB), n clips in brackets**
+
+| Noise | Val easy | Val medium | Val hard | Test easy | Test medium | Test hard |
+|---|---|---|---|---|---|---|
+| BUS | +0.019 [16] | +0.035 [15] (Y) | -0.074 [13] | +0.054 [16] (Y) | -0.029 [18] | -0.210 [9] |
+| CAF | +0.031 [15] (Y) | -0.019 [18] | -0.076 [13] | -0.107 [19] | -0.033 [11] | -0.020 [14] |
+| PED | -0.029 [15] | +0.002 [20] | -0.006 [15] | -0.010 [23] | -0.003 [14] | +0.070 [13] (Y) |
+| **STR** | +0.024 [9] (Y) | +0.050 [13] (Y) | **+0.213 [16] (Y)** | -0.027 [14] | +0.038 [14] (Y) | **+0.413 [10] (Y)** |
+
+**Street clips, clip by clip**
+
+| | Val | Test |
+|---|---|---|
+| Clips improved | 23 / 38 | 23 / 38 |
+| Mean / median per clip | +0.112 / +0.024 | +0.113 / +0.037 |
+| Share of the gain from the 3 best clips | 60 % | 85 % |
+| Mean without those 3 clips | +0.049 | +0.019 |
+| Best clips (all hard, different speakers) | +1.41 (PT084, -3.0 dB), +0.61 (PT029, -2.4 dB), +0.56 (BL16, -5.5 dB) | +1.84 (NYU1025, -2.0 dB), +1.50 (LA9018, -5.0 dB), +0.31 (PT128, 0.9 dB) |
+| Bootstrap 95 % CI of the mean | [+0.038, +0.209] | [+0.011, +0.254] |
+
+**Bootstrap 95 % CI over clips, all noise types** (resample the clips 10,000 times; the range holds 95 % of the resampled means)
+
+| Clips | Val | Test |
+|---|---|---|
+| All | +0.016 [-0.011, +0.044] | +0.004 [-0.036, +0.046] |
+| BUS | -0.003 [-0.040, +0.034] | -0.036 [-0.141, +0.046] |
+| CAF | -0.019 [-0.071, +0.029] | **-0.061 [-0.120, -0.009]** |
+| PED | -0.010 [-0.048, +0.027] | +0.013 [-0.025, +0.056] |
+| STR | **+0.112 [+0.038, +0.209]** | **+0.113 [+0.011, +0.254]** |
+
+**Takeaway:**
+- **The street gain is on hard street clips** (SNR < 0 dB): +0.21 dB on val and +0.41 dB on test, every seed. Easy and medium street clips gain little.
+- **It is "a few big wins", not a general shift:** on a handful of very noisy street clips easy first recovers 1.4 to 1.8 dB more, while the typical street clip gains only about +0.03 dB. The big wins come from different speakers on val and test, so it is not one odd speaker.
+- **It is not a "hard clips in general" effect:** hard bus and café clips do not gain (bus hard -0.07 on val, -0.21 on test).
+- **Not explained by the SNR mix:** street has the most hard clips on val (16 of 38), but not on test (10 of 38), and the gain holds on both.
+- **Overall, the curriculum is a tie:** the confidence interval for all clips includes zero on val and test. On test, easy first is slightly but clearly worse on café noise (-0.06 dB, interval below zero).
+- Caveat: 9 to 16 clips per cell. Possible next check: listen to the 3 to 5 biggest-win clips (noisy, baseline, easy first).
