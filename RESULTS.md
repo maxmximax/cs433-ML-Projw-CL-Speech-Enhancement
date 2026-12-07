@@ -450,3 +450,67 @@ Across the two matched seeds, hard first averaged **13.112 dB**, about **0.178 d
 - **Result** — Best validation SI-SDR was **11.333 dB at epoch 44** (PESQ 1.640, ESTOI 0.658). The run logged 145 validation epochs, consistent with early stopping at patience 100.
 
 Hard first scored **0.236 dB below** the 20-epoch easy-first schedule in run 9 (11.569 dB at epoch 41) and **0.278 dB below** the scratch baseline in run 7 (11.611 dB at epoch 34). Each configuration has one run.
+
+
+
+### 27 to 29. From scratch, model curriculum, learning-rate sweep (lr 1e-5, 1e-4, 1e-6), 7 Dec
+
+- **Settings:** train from scratch (`scratch`, no pretrained weights) with `MODEL_CURRICULUM=1`, `EPOCHS=500`, `PATIENCE=150`, `STAGE_EPOCHS=50`. Only the learning rate changes between runs.
+- **Folders on Kuma:** `/scratch/mariesen/cs433-project/experiments/model_cl_run1_lr1e-5`, `model_cl_run2_lr1e-4` and `model_cl_run3_lr1e-6`.
+- **Per-clip scores:** `/scratch/mariesen/cs433-project/experiments/model_cl_eval_val_set.csv`
+- Evaluated on the validation set (178 clips) with `evaluate.py`, using the best `-EMA` checkpoint of each run.
+
+| Run | Learning rate | Best epoch | SI-SDR (dB) | PESQ | ESTOI | ΔSI-SDR | ΔPESQ | ΔESTOI |
+|---|---|---|---|---|---|---|---|---|
+| 27. From scratch, model CL | 1e-5 | 48 | 11.40 | 1.65 | 0.647 | +7.78 | +0.49 | +0.135 |
+| 28. From scratch, model CL | 1e-4 | 43 | **11.63** | **1.66** | **0.659** | +8.00 | +0.50 | +0.147 |
+| 29. From scratch, model CL | 1e-6 | 265 | 10.42 | 1.60 | 0.630 | +6.79 | +0.45 | +0.119 |
+
+The overall SI-SDR of runs 27 and 28 matches the best val score in the checkpoint file names (11.4002 and 11.6253), so the right checkpoints were loaded.
+
+**Per-condition evaluation (val set)**
+
+**SI-SDR (dB)**
+
+| Clips | n | Noisy | Run 27 (1e-5) | Run 28 (1e-4) | Run 29 (1e-6) |
+|---|---|---|---|---|---|
+| **All** | 178 | 3.625 | 11.400 | **11.625** | 10.415 |
+| Easy (≥7 dB) | 55 | 10.615 | 16.692 | **16.914** | 15.620 |
+| Medium (0–7 dB) | 66 | 3.482 | 11.783 | **11.990** | 10.850 |
+| Hard (<0 dB) | 57 | -2.956 | 5.851 | **6.100** | 4.890 |
+| BUS | 44 | 3.909 | 13.327 | **13.555** | 12.420 |
+| CAF | 46 | 3.986 | 11.325 | **11.628** | 10.294 |
+| PED | 50 | 3.405 | 9.945 | **10.151** | 8.953 |
+| STR | 38 | 3.146 | 11.175 | **11.327** | 10.166 |
+
+**PESQ**
+
+| Clips | n | Noisy | Run 27 (1e-5) | Run 28 (1e-4) | Run 29 (1e-6) |
+|---|---|---|---|---|---|
+| **All** | 178 | 1.156 | 1.647 | **1.658** | 1.603 |
+| Easy (≥7 dB) | 55 | 1.327 | 2.107 | **2.117** | 2.029 |
+| Medium (0–7 dB) | 66 | 1.100 | 1.612 | **1.628** | 1.570 |
+| Hard (<0 dB) | 57 | 1.055 | 1.244 | **1.252** | 1.230 |
+| BUS | 44 | 1.250 | 1.871 | **1.893** | 1.780 |
+| CAF | 46 | 1.112 | **1.528** | 1.525 | 1.498 |
+| PED | 50 | 1.129 | 1.529 | **1.531** | 1.502 |
+| STR | 38 | 1.134 | 1.686 | **1.715** | 1.657 |
+
+**ESTOI**
+
+| Clips | n | Noisy | Run 27 (1e-5) | Run 28 (1e-4) | Run 29 (1e-6) |
+|---|---|---|---|---|---|
+| **All** | 178 | 0.511 | 0.647 | **0.659** | 0.630 |
+| Easy (≥7 dB) | 55 | 0.716 | 0.818 | **0.824** | 0.805 |
+| Medium (0–7 dB) | 66 | 0.506 | 0.668 | **0.680** | 0.656 |
+| Hard (<0 dB) | 57 | 0.319 | 0.456 | **0.474** | 0.431 |
+| BUS | 44 | 0.641 | 0.752 | **0.757** | 0.731 |
+| CAF | 46 | 0.475 | 0.613 | **0.636** | 0.596 |
+| PED | 50 | 0.428 | 0.571 | **0.583** | 0.557 |
+| STR | 38 | 0.515 | 0.665 | **0.671** | 0.651 |
+
+**Takeaway:**
+- lr 1e-4 is best on almost every group and metric. The only exception is CAF PESQ (1.525 against 1.528 at 1e-5). lr 1e-6 is lowest everywhere, about 1.2 dB below lr 1e-4 in overall SI-SDR.
+- The gap between 1e-4 and 1e-5 is small (+0.22 dB overall) and the gap to 1e-6 is large (+1.21 dB).
+- All three runs stay below fine-tuning (about 13.3 dB). The best one (11.63 dB) is level with the from-scratch baseline (run 7, 11.61 dB) and the from-scratch easy-first run 9 (11.57 dB).
+- Caveat: one run per learning rate on 178 validation clips, so gaps of a few hundredths of a dB are not meaningful.
