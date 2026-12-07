@@ -3,6 +3,7 @@
 ## Summary table
 
 All numbers are on the **validation set** (178 clips, 30 speakers the model never trains on), at the **best epoch** of each run.
+Test-set numbers (run once, 7 Dec) are in "Test set: final evaluation" at the end.
 Δ = run minus noisy input (how much the model improved the audio).
 
 | Run | Curriculum | Epochs done | Best epoch | SI-SDR (dB) | PESQ | ESTOI | ΔSI-SDR | ΔPESQ | ΔESTOI |
@@ -514,3 +515,77 @@ The overall SI-SDR of runs 27 and 28 matches the best val score in the checkpoin
 - The gap between 1e-4 and 1e-5 is small (+0.22 dB overall) and the gap to 1e-6 is large (+1.21 dB).
 - All three runs stay below fine-tuning (about 13.3 dB). The best one (11.63 dB) is level with the from-scratch baseline (run 7, 11.61 dB) and the from-scratch easy-first run 9 (11.57 dB).
 - Caveat: one run per learning rate on 178 validation clips, so gaps of a few hundredths of a dB are not meaningful.
+---
+
+## Healthy vs pathological speakers (val set), 7 Dec
+
+`evaluate.py` now also splits clips by the speaker's diagnosis, read from PVQD's `Demographics.xlsx` (`curriculum/speakers.py`): `N` = **healthy**, `Y` or a named disorder (MTD, atrophy, VF paralysis, …) = **pathological**, empty = **unknown** (e.g. the BL speakers). Each row also shows the mean input SNR ("SNR in"), because groups aren't equally noisy and noisier input scores lower whatever the voice.
+
+Val: 6 healthy speakers (36 clips, SNR in 4.52 dB), 22 pathological (130 clips, 3.31 dB), 2 unknown (12 clips). Same 6 checkpoints as the 5 Dec per-condition evaluation; the overall row matches it exactly. Output on Kuma: `~karpache/experiments/eval_val_groups_dev.csv`.
+
+SI-SDR, mean of 3 seeds for the fine-tuned models (Δ = improvement over the noisy input):
+
+| Model | Healthy SI-SDR | Healthy Δ | Pathological SI-SDR | Pathological Δ | Gap in Δ |
+|---|---|---|---|---|---|
+| Noisy input | 4.52 | 0 | 3.32 | 0 | – |
+| Pretrained only | 14.78 | +10.26 | 10.62 | +7.30 | 2.96 |
+| Baseline, lr 1e-5 (runs 5, 14, 16) | 15.37 | +10.85 | 12.72 | +9.40 | 1.45 |
+| Easy first, lr 1e-5 (runs 6, 15, 17) | 15.37 | +10.85 | 12.73 | +9.41 | 1.44 |
+
+- The pretrained model (trained on typical voices) helps pathological voices about 3 dB less.
+- Fine-tuning on PVQD gains +2.1 dB on pathological voices and +0.6 dB on healthy ones, so it halves the gap.
+- The curriculum makes no difference in either group.
+- Caveat: only 6 healthy speakers in val.
+
+---
+
+## Test set: final evaluation, 7 Dec
+
+**Run once.** The list of models was fixed before the run (my runs only), and no setting is changed because of these numbers. Every choice (learning rate, best epoch, stage length) was made on validation.
+
+- **Models:** pretrained only; baseline and easy first at lr 1e-5, 3 seeds each (runs 5/14/16 and 6/15/17); from scratch baseline (run 7) and easy first 20 ep/stage (run 9). Best `-EMA` checkpoint of each run, picked by val SI-SDR.
+- **Test set:** 175 clips, 30 speakers never seen in training or validation (9 healthy / 54 clips, 19 pathological / 109 clips, 2 unknown / 12 clips). Noisy input SI-SDR 4.49 dB against 3.63 on val, so the test clips are less noisy: compare val and test on Δ, not raw scores.
+- `evaluate.py` with speaker groups, Kuma job 5227251 (2.5 min). Output: `~karpache/experiments/eval_test_final.txt` (tables) and `.csv` (per clip).
+
+**Overall**
+
+| Model | SI-SDR (dB) | PESQ | ESTOI | ΔSI-SDR | ΔPESQ | ΔESTOI | Val ΔSI-SDR |
+|---|---|---|---|---|---|---|---|
+| Noisy input | 4.49 | 1.22 | 0.547 | 0 | 0 | 0 | 0 |
+| Pretrained only | 12.35 | 1.85 | 0.739 | +7.87 | +0.64 | +0.192 | +7.85 |
+| **Baseline, lr 1e-5, mean of 3** | **14.10 ± 0.001** | 2.06 | 0.767 | +9.62 | +0.84 | +0.220 | +9.64 |
+| **Easy first, lr 1e-5, mean of 3** | **14.11 ± 0.016** | 2.06 | 0.768 | +9.62 | +0.84 | +0.221 | +9.65 |
+| From scratch, baseline (run 7) | 12.36 | 1.79 | 0.706 | +7.88 | +0.58 | +0.159 | +7.99 |
+| From scratch, easy first (run 9) | 12.29 | 1.81 | 0.712 | +7.80 | +0.59 | +0.165 | +7.94 |
+
+**Healthy vs pathological (SI-SDR)**
+
+| Model | Healthy SI-SDR | Healthy Δ | Pathological SI-SDR | Pathological Δ | Gap in Δ |
+|---|---|---|---|---|---|
+| Noisy input | 4.01 | 0 | 4.51 | 0 | – |
+| Pretrained only | 14.35 | +10.34 | 11.21 | +6.70 | 3.64 |
+| Baseline, lr 1e-5, mean of 3 | 14.95 | +10.95 | 13.54 | +9.03 | 1.92 |
+| Easy first, lr 1e-5, mean of 3 | 14.97 | +10.96 | 13.56 | +9.04 | 1.92 |
+| From scratch, baseline | 13.33 | +9.33 | 11.73 | +7.22 | 2.11 |
+| From scratch, easy first | 13.22 | +9.22 | 11.69 | +7.18 | 2.04 |
+
+**Easy first minus baseline, by condition (SI-SDR, mean of 3 seeds each)**
+
+| Clips | n | SNR in | Test diff | All 3 easy-first seeds above all 3 baseline? | Val diff (5 Dec) |
+|---|---|---|---|---|---|
+| All | 175 | 4.49 | +0.004 | no | +0.016 |
+| Easy (≥7 dB) | 72 | 10.28 | -0.025 | no | +0.010 |
+| Medium (0–7 dB) | 57 | 3.26 | -0.007 | no | +0.013 |
+| Hard (<0 dB) | 46 | -2.99 | **+0.062** | yes | +0.024 |
+| BUS | 43 | 4.69 | -0.036 | no | -0.003 |
+| CAF | 44 | 4.15 | -0.061 | no | -0.019 |
+| PED | 50 | 4.94 | +0.013 | no | -0.010 |
+| STR | 38 | 4.14 | **+0.113** | yes | +0.112 |
+
+**Takeaway:**
+- **Validation was not optimistic:** test Δ matches val Δ within 0.02 dB for the fine-tuned models (+9.62 against +9.64) and within 0.15 dB from scratch. The raw test scores are higher only because the test clips are less noisy.
+- **The SNR curriculum gives no overall gain on the test set:** easy first and baseline are equal (+0.004 dB SI-SDR, +0.003 PESQ). The small val edge (+0.016) does not hold.
+- **The street-noise effect holds:** easy first is +0.11 dB on street clips on val and on test, with every seed. On test it is also ahead on the hardest clips (+0.06, every seed), but behind on café and bus, which cancels out overall.
+- **Pathological voices are the hard case, and fine-tuning on PVQD is what helps them:** the pretrained model's healthy-pathological gap of 3.6 dB drops to 1.9 dB after fine-tuning (val: 3.0 → 1.45). On test, pathological clips start *less* noisy than healthy ones (4.51 against 4.01 dB) and still end lower, so the gap is not an SNR effect.
+- **Pretraining matters:** from scratch is about 1.7 dB below fine-tuning, level with the pretrained model alone. Its gap (2.1 dB) is smaller than the pretrained model's but it is worse on both groups.
+- Caveat: 175 clips and 9 healthy speakers; per-condition rows have 38 to 72 clips.
