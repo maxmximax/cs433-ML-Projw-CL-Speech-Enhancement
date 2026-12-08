@@ -512,10 +512,76 @@ The overall SI-SDR of runs 27 and 28 matches the best val score in the checkpoin
 
 **Takeaway:**
 - lr 1e-4 is best on almost every group and metric. The only exception is CAF PESQ (1.525 against 1.528 at 1e-5). lr 1e-6 is lowest everywhere, about 1.2 dB below lr 1e-4 in overall SI-SDR.
-- The gap between 1e-4 and 1e-5 is small (+0.22 dB overall) and the gap to 1e-6 is large (+1.21 dB).
+- The gap between 1e-4 and 1e-5 is small (+0.22 dB overall) and the gap to 1e-6 is large (+1.21 dB) probably because lr=1e-6 is too small and don't have time to converge to an optimum .
 - All three runs stay below fine-tuning (about 13.3 dB). The best one (11.63 dB) is level with the from-scratch baseline (run 7, 11.61 dB) and the from-scratch easy-first run 9 (11.57 dB).
 - Caveat: one run per learning rate on 178 validation clips, so gaps of a few hundredths of a dB are not meaningful.
 ---
+
+
+### 30 to 33. From scratch, model curriculum, stage length and learning rate, 8 Dec
+
+- **Settings:** train from scratch (`scratch`, no pretrained weights) with `MODEL_CURRICULUM=1`, `EPOCHS=500`, `PATIENCE=100`. Runs 30 to 32 use `STAGE_EPOCHS=10` and only change the learning rate. Run 33 uses `STAGE_EPOCHS=20`.
+- **Folders on Kuma:** `/scratch/mariesen/cs433-project/experiments/model_cl_run4_lr1e-4`, `model_cl_run5_lr1e-5_st10`, `model_cl_run6_lr5e-6_st10` and `model_cl_run7_lr3e-5_st20`. These are the names used when launching, so they are numbered 4 to 7 on Kuma and 30 to 33 here.
+- **Per-clip scores:** `/scratch/mariesen/cs433-project/experiments/model_cl_eval_val_runs4to7.csv`
+- Evaluated on the validation set (178 clips) with `evaluate.py`, using the best `-EMA` checkpoint of each run.
+
+| Run | Learning rate | Epochs per stage | Best epoch | SI-SDR (dB) | PESQ | ESTOI | ΔSI-SDR | ΔPESQ | ΔESTOI |
+|---|---|---|---|---|---|---|---|---|---|
+| 30. From scratch, model CL | 1e-4 | 10 | 44 | **11.62** | 1.67 | **0.658** | +7.99 | +0.51 | +0.147 |
+| 31. From scratch, model CL | 1e-5 | 10 | 155 | 10.65 | 1.62 | 0.642 | +7.02 | +0.46 | +0.131 |
+| 32. From scratch, model CL | 5e-6 | 10 | 107 | 10.93 | 1.66 | 0.646 | +7.31 | +0.50 | +0.135 |
+| 33. From scratch, model CL | 3e-5 | 20 | 39 | 11.53 | **1.67** | 0.656 | +7.91 | +0.52 | +0.145 |
+
+Δ = run minus noisy input (3.625 dB, 1.156, 0.511). All four runs ended by early stopping (patience 100) after epochs 145, 256, 208 and 140. The overall SI-SDR matches the best val score in the checkpoint file names (11.6210, 10.6490, 10.9318, 11.5327), so the right checkpoints were loaded.
+
+**Per-condition evaluation (val set)**
+
+**SI-SDR (dB)**
+
+| Clips | n | Noisy | Run 30 (1e-4, st 10) | Run 31 (1e-5, st 10) | Run 32 (5e-6, st 10) | Run 33 (3e-5, st 20) |
+|---|---|---|---|---|---|---|
+| **All** | 178 | 3.625 | **11.621** | 10.649 | 10.932 | 11.533 |
+| Easy (≥7 dB) | 55 | 10.615 | **16.955** | 15.621 | 16.115 | 16.829 |
+| Medium (0–7 dB) | 66 | 3.482 | **11.960** | 11.121 | 11.348 | 11.858 |
+| Hard (<0 dB) | 57 | -2.956 | **6.082** | 5.306 | 5.448 | 6.045 |
+| BUS | 44 | 3.909 | **13.597** | 12.461 | 13.028 | 13.449 |
+| CAF | 46 | 3.986 | **11.537** | 10.637 | 10.762 | 11.450 |
+| PED | 50 | 3.405 | **10.185** | 9.297 | 9.441 | 10.104 |
+| STR | 38 | 3.146 | **11.324** | 10.345 | 10.671 | 11.293 |
+
+**PESQ**
+
+| Clips | n | Noisy | Run 30 (1e-4, st 10) | Run 31 (1e-5, st 10) | Run 32 (5e-6, st 10) | Run 33 (3e-5, st 20) |
+|---|---|---|---|---|---|---|
+| **All** | 178 | 1.156 | 1.670 | 1.617 | 1.659 | **1.673** |
+| Easy (≥7 dB) | 55 | 1.327 | 2.144 | 2.036 | 2.115 | **2.150** |
+| Medium (0–7 dB) | 66 | 1.100 | 1.627 | 1.583 | 1.620 | **1.636** |
+| Hard (<0 dB) | 57 | 1.055 | 1.263 | 1.252 | **1.264** | 1.255 |
+| BUS | 44 | 1.250 | **1.911** | 1.781 | 1.889 | 1.903 |
+| CAF | 46 | 1.112 | 1.533 | 1.517 | 1.549 | **1.552** |
+| PED | 50 | 1.129 | 1.542 | 1.540 | 1.528 | **1.551** |
+| STR | 38 | 1.134 | **1.726** | 1.650 | 1.698 | 1.713 |
+
+**ESTOI**
+
+| Clips | n | Noisy | Run 30 (1e-4, st 10) | Run 31 (1e-5, st 10) | Run 32 (5e-6, st 10) | Run 33 (3e-5, st 20) |
+|---|---|---|---|---|---|---|
+| **All** | 178 | 0.511 | **0.658** | 0.642 | 0.646 | 0.656 |
+| Easy (≥7 dB) | 55 | 0.716 | **0.826** | 0.810 | 0.815 | 0.825 |
+| Medium (0–7 dB) | 66 | 0.506 | **0.679** | 0.665 | 0.665 | 0.677 |
+| Hard (<0 dB) | 57 | 0.319 | **0.471** | 0.454 | 0.460 | 0.470 |
+| BUS | 44 | 0.641 | 0.757 | 0.742 | 0.749 | **0.758** |
+| CAF | 46 | 0.475 | **0.632** | 0.619 | 0.613 | 0.630 |
+| PED | 50 | 0.428 | **0.584** | 0.567 | 0.577 | 0.577 |
+| STR | 38 | 0.515 | 0.672 | 0.654 | 0.657 | **0.674** |
+
+**Takeaway:**
+- lr 1e-4 with 10 epochs per stage (run 30) is best on SI-SDR in every group. Run 33 (lr 3e-5, 20 epochs per stage) is 0.09 dB behind on SI-SDR, has the best overall PESQ (1.673) and is tied on ESTOI (0.656 against 0.658). Those two are a tie.
+- Stage length made no difference at lr 1e-4: 11.621 dB with 10 epochs per stage (run 30) against 11.625 dB with 50 (run 28).
+- At lr 1e-5, 10 epochs per stage (run 31, 10.65 dB) is 0.75 dB below 50 epochs per stage (run 27, 11.40 dB). Run 31 was not cut short: it trained until epoch 256 and peaked late, at epoch 155. Run 32 (5e-6) also peaked late, at epoch 107, and scores higher than run 31 (10.93 against 10.65 dB), which breaks the expected trend. With one run per setting, this could be seed noise, and a repeat with `SEED=1` and `SEED=2` would show it.
+- Low learning rates peak much later than high ones: epoch 155 at 1e-5 and 107 at 5e-6, against epochs 39 to 44 at 3e-5 and 1e-4. They also end lower, so a small lr is not worth the GPU time here.
+- No setting beats the from-scratch baseline by a clear margin: the best is 11.62 dB against 11.61 dB (run 7) and 11.63 dB (run 28). All stay about 1.7 dB below fine-tuning (about 13.3 dB).
+- Caveat: one run per setting on 178 validation clips, so gaps of a few hundredths of a dB are not meaningful.
 
 ## Healthy vs pathological speakers (val set), 7 Dec
 
