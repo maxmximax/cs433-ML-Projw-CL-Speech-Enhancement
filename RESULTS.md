@@ -605,9 +605,9 @@ SI-SDR, mean of 3 seeds for the fine-tuned models (Δ = improvement over the noi
 
 ---
 
-## Test set: final evaluation, 7 Dec
+## Test set: final evaluation, 7–10 Dec
 
-**Run once.** The list of models was fixed before the run (my runs only), and no setting is changed because of these numbers. Every choice (learning rate, best epoch, stage length) was made on validation.
+**Original evaluation, 7 Dec.** The list of models was fixed before evaluation. Learning rate, checkpoint, and stage length were selected on validation. Hard-first runs 22–26 were evaluated separately on the same test split.
 
 - **Models:** pretrained only; baseline and easy first at lr 1e-5, 3 seeds each (runs 5/14/16 and 6/15/17); from scratch baseline (run 7) and easy first 20 ep/stage (run 9). Best `-EMA` checkpoint of each run, picked by val SI-SDR.
 - **Test set:** 175 clips, 30 speakers never seen in training or validation (9 healthy / 54 clips, 19 pathological / 109 clips, 2 unknown / 12 clips). Noisy input SI-SDR 4.49 dB against 3.63 on val, so the test clips are less noisy: compare val and test on Δ, not raw scores.
@@ -623,6 +623,25 @@ SI-SDR, mean of 3 seeds for the fine-tuned models (Δ = improvement over the noi
 | **Easy first, lr 1e-5, mean of 3** | **14.11 ± 0.016** | 2.06 | 0.768 | +9.62 | +0.84 | +0.221 | +9.65 |
 | From scratch, baseline (run 7) | 12.36 | 1.79 | 0.706 | +7.88 | +0.58 | +0.159 | +7.99 |
 | From scratch, easy first (run 9) | 12.29 | 1.81 | 0.712 | +7.80 | +0.59 | +0.165 | +7.94 |
+| Hard first, fine-tune, lr 1e-5, seed 1 (run 22) | — | — | — | +9.507 | +0.801 | +0.215 | +9.51 |
+| Hard first, fine-tune, lr 1e-5, seed 2 (run 23) | — | — | — | +9.506 | +0.808 | +0.216 | +9.52 |
+| Hard first, fine-tune, lr 3e-5, seed 1 (run 24) | — | — | — | +9.457 | +0.781 | +0.215 | +9.48 |
+| Hard first, fine-tune, lr 3e-5, seed 2 (run 25) | — | — | — | +9.424 | +0.781 | +0.215 | +9.48 |
+| From scratch, hard first, lr 1e-4, 20 epochs per stage (run 26) | — | — | — | +7.535 | +0.576 | +0.163 | +7.70 |
+
+Kuma job 5263853 evaluated the best EMA checkpoint of each run, selected by validation SI-SDR, on all 175 clips in `dataset_test.json`. Per-clip scores are in `~/experiments/eval_test_hard_first_5263853.csv` on Kuma.
+
+The hard-first output reports gains over noisy input. Dashes indicate that absolute scores were unavailable in the supplied output.
+
+**Hard-first test SI-SDR gains by input difficulty**
+
+| Input difficulty | Clips | Run 22 ΔSI-SDR | Run 23 ΔSI-SDR | Run 24 ΔSI-SDR | Run 25 ΔSI-SDR | Run 26 ΔSI-SDR |
+|---|---:|---:|---:|---:|---:|---:|
+| Easy (≥7 dB) | 72 | +7.495 | +7.497 | +7.386 | +7.326 | +5.901 |
+| Medium (0 to <7 dB) | 57 | +10.831 | +10.827 | +10.814 | +10.782 | +8.922 |
+| Hard (<0 dB) | 46 | +11.017 | +11.012 | +11.015 | +11.026 | +8.375 |
+
+The scratch hard-first run gained about **0.27 dB less** than its easy-first counterpart (run 9, +7.80 dB) and about **0.35 dB less** than the scratch baseline (run 7, +7.88 dB). Each scratch configuration has one run. At lr 1e-5, the two hard-first fine-tunes averaged about +9.51 dB, compared with +9.62 dB in the existing three-run summaries for baseline and easy first. Those summaries include an additional run with the seed unset.
 
 **Healthy vs pathological (SI-SDR)**
 
