@@ -6,6 +6,8 @@ Expects the layout written by create_data_noisetype_name.py:
     <data_root>/audio/<split>/noisy/<name>.wav
 
 All pairs are pooled and re-split by speaker, so no speaker is in two splits.
+With --holdout-noises, train and validation use the remaining noise types
+and test uses only the held-out types, within those same speaker splits.
 Each manifest line also keeps speaker, noise_type and snr (parsed from the
 file name) so a curriculum sampler can use them later; NeMo ignores extra keys.
 It also gets a difficulty label from the SNR (defaults: hard < 0 dB <= medium
@@ -18,7 +20,7 @@ import argparse
 import json
 import random
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import soundfile as sf
@@ -31,9 +33,13 @@ parser.add_argument('--speaker-regex', default=r'^([^_]+)',
 parser.add_argument('--val', type=float, default=0.1, help='fraction of speakers for validation')
 parser.add_argument('--test', type=float, default=0.1, help='fraction of speakers for test')
 parser.add_argument('--seed', type=int, default=0)
+parser.add_argument('--holdout-noises', nargs='+', metavar='TYPE',
+                    help='noise types reserved for test (requires a separate --out-dir)')
 parser.add_argument('--snr-thresholds', type=float, nargs=2, default=[0.0, 7.0], metavar=('LOW', 'HIGH'),
                     help='SNR cut points in dB: hard < LOW <= medium < HIGH <= easy')
 args = parser.parse_args()
+if args.holdout_noises and not args.out_dir:
+    parser.error('--holdout-noises requires --out-dir')
 snr_low, snr_high = sorted(args.snr_thresholds)
 
 
@@ -46,7 +52,8 @@ def difficulty(snr):
 
 root = Path(args.data_root).resolve()
 out_dir = Path(args.out_dir).resolve() if args.out_dir else root
-out_dir.mkdir(parents=True, exist_ok=True)
+if args.holdout_noises and out_dir == root:
+    parser.error('--holdout-noises requires an --out-dir different from data_root')
 
 noisy_files = sorted(root.glob('**/noisy/*.wav'))
 if not noisy_files:
@@ -90,16 +97,43 @@ splits = {
     'train': speakers[n_test + n_val:],
 }
 
-for name, split_speakers in splits.items():
-    items = [item for spk in split_speakers for item in by_speaker[spk]]
+split_items = {
+    name: [item for spk in split_speakers for item in by_speaker[spk]]
+    for name, split_speakers in splits.items()
+}
+if args.holdout_noises:
+    all_items = [item for items in by_speaker.values() for item in items]
+    if any('noise_type' not in item for item in all_items):
+        raise SystemExit('Noise holdout requires _noise=TYPE_snr=VALUE on every paired clip.')
+    available = {item['noise_type'] for item in all_items}
+    held_out = set(args.holdout_noises)
+    if held_out - available:
+        raise SystemExit(f'Unknown holdout types: {sorted(held_out - available)}. Available: {sorted(available)}')
+    seen = available - held_out
+    if not seen:
+        raise SystemExit('Reserve at least one noise type for train and validation.')
+    for name, items in split_items.items():
+        allowed = held_out if name == 'test' else seen
+        filtered = [item for item in items if item['noise_type'] in allowed]
+        missing = allowed - {item['noise_type'] for item in filtered}
+        if not filtered or (name != 'val' and missing):
+            raise SystemExit(f'{name}: no clips for {sorted(missing)} with this speaker split. '
+                             'Adjust --seed, --val, or --test.')
+        split_items[name] = filtered
+
+out_dir.mkdir(parents=True, exist_ok=True)
+for name, items in split_items.items():
     path = out_dir / f'dataset_{name}.json'
     with open(path, 'w') as f:
         for item in items:
             f.write(json.dumps(item) + '\n')
     hours = sum(item['duration'] for item in items) / 3600
-    print(f'{name:5s}: {len(split_speakers):3d} speakers, {len(items):5d} files, {hours:.2f} h -> {path}')
+    n_speakers = len({item['speaker'] for item in items})
+    print(f'{name:5s}: {n_speakers:3d} speakers, {len(items):5d} files, {hours:.2f} h -> {path}')
     counts = {level: sum(item.get('difficulty') == level for item in items) for level in ('easy', 'medium', 'hard')}
     print(f'       difficulty: {counts}')
+    if args.holdout_noises:
+        print(f"       noise types: {dict(sorted(Counter(item['noise_type'] for item in items).items()))}")
 
 if skipped:
     print(f'Skipped {skipped} noisy files with no matching clean file')

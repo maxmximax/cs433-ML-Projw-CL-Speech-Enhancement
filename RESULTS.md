@@ -1,5 +1,40 @@
 # Results
 
+## Noise holdout experiment
+
+The local PVQD + CHiME dataset contains four noise types (BUS, CAF, PED and STR). The commands below use BUS, CAF and PED for fine-tuning and validation, and hold out STR for testing. For a 7/3 experiment, use paired audio covering ten noise types and pass the three test labels to `--holdout-noises`. The manifest builder reports the types and clip counts in each split.
+
+Run from `NeMoSimplified/` in the training environment. All three runs start from the same pretrained checkpoint and select their best checkpoint on the same validation speakers. The manifest builder keeps speakers disjoint across splits. Use a fresh experiment directory for a new split because the training launcher resumes existing runs.
+
+```bash
+DATA_ROOT="$(realpath ../pvqd_enh_chime)"
+MANIFESTS="$HOME/data/pvqd_holdout_str"
+RUNS="$HOME/experiments/pvqd_holdout_str"
+CKPT="$(realpath predictive.nemo)"
+
+python preprocessing/make_manifests.py "$DATA_ROOT" \
+  --out-dir "$MANIFESTS" --holdout-noises STR
+
+for strategy in baseline easy_first hard_first; do
+  curriculum="$strategy"
+  if [ "$strategy" = baseline ]; then curriculum=null; fi
+  CKPT="$CKPT" EXP_DIR="$RUNS/$strategy" CURRICULUM="$curriculum" \
+    BATCH=1 EPOCHS=30 LR=1e-5 STAGE_EPOCHS=3 SEED=0 \
+    bash train_gnoto.sh "$MANIFESTS" finetune || break
+done
+```
+
+On Kuma, create `slurm_logs/` and replace the `bash train_gnoto.sh` invocation with `sbatch --job-name="holdout_$strategy" scitas/train_kuma.sbatch`. Once all three runs finish, score the same held-out clips for all methods. The evaluator prints overall and per-noise SI-SDR, PESQ and ESTOI and writes per-clip scores.
+
+```bash
+python evaluate.py "$MANIFESTS/dataset_test.json" \
+  "baseline=$RUNS/baseline" "easy_first=$RUNS/easy_first" "hard_first=$RUNS/hard_first" \
+  --arch "$CKPT" --csv "$RUNS/eval_test.csv" \
+  --demographics "$DATA_ROOT/Ratings Spreadsheets/Demographics.xlsx"
+```
+
+Held-out labels are unseen during fine-tuning and model selection. Exposure during pretraining depends on the checkpoint's training data.
+
 ## Summary table
 
 All numbers are on the **validation set** (178 clips, 30 speakers the model never trains on), at the **best epoch** of each run.
