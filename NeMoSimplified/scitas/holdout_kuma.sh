@@ -1,13 +1,4 @@
 #!/bin/bash
-#SBATCH --partition=l40s
-#SBATCH --account=cs-433
-#SBATCH --qos=academic
-#SBATCH --nodes=1
-#SBATCH --gpus=1
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=40G
-#SBATCH --time=00:30:00
-#SBATCH --output=slurm_logs/%x-%j.out
 
 # Usage: bash scitas/holdout_kuma.sh DATA_ROOT NEW_RUN_DIR
 # DATA_ROOT must contain the paired PVQD audio with BUS, CAF, PED and STR noise.
@@ -16,8 +7,6 @@
 set -eo pipefail
 
 if [[ ${1:-} == --evaluate ]]; then
-    module load gcc python
-    source "${VENV:-$HOME/venvs/se}/bin/activate"
     set -u
     split_dir=$2
     checkpoint=$3
@@ -90,6 +79,6 @@ for noise in BUS CAF PED STR; do
     fi
     job=$(sbatch --parsable --job-name="holdout_${noise}_eval" \
         --dependency="$dependency" --kill-on-invalid-dep=yes \
-        "$script" --evaluate "$split_dir" "$checkpoint" "$data_root")
+        scitas/train_kuma.sbatch --evaluate-holdout "$split_dir" "$checkpoint" "$data_root")
     printf '%s evaluation job %s\n' "$noise" "${job%%;*}"
 done

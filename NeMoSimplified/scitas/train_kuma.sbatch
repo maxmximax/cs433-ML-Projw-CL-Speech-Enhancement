@@ -35,5 +35,10 @@ python -c "import torch; assert torch.cuda.is_available(), 'no GPU'; print('cuda
 env | grep -E '^(BATCH|WORKERS|EPOCHS|LR|PATIENCE|SEED|EXP_DIR|CKPT|CURRICULUM|STAGE_EPOCHS|MODEL_CURRICULUM.*)=' | sort || true
 
 export WORKERS=${WORKERS:-6}
-bash train_gnoto.sh "$@"
+if [[ ${1:-} == --evaluate-holdout ]]; then
+    shift
+    bash scitas/holdout_kuma.sh --evaluate "$@"
+else
+    bash train_gnoto.sh "$@"
+fi
 echo "finished $(date)"
