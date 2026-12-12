@@ -35,6 +35,21 @@ python evaluate.py "$MANIFESTS/dataset_test.json" \
 
 Held-out labels are unseen during fine-tuning and model selection. Exposure during pretraining depends on the checkpoint's training data.
 
+### Held-out STR results, 12 Dec 2026
+
+On Kuma, all three runs were evaluated on the same 38 STR clips after fine-tuning on BUS, CAF and PED with seed 0. The best EMA checkpoints were selected by SI-SDR on the validation split.
+
+| Method | Best epoch | SI-SDR (dB) | PESQ | ESTOI |
+|---|---:|---:|---:|---:|
+| Noisy input | — | 4.122 | 1.165 | 0.516 |
+| Baseline | 4 | 13.449 | **2.033** | **0.758** |
+| Easy first | 7 | **13.507** | 2.006 | 0.756 |
+| Hard first | 7 | 13.311 | 1.977 | 0.752 |
+
+Easy first led baseline by 0.058 dB SI-SDR overall and by 0.178 dB on the 10 clips below 0 dB input SNR. Baseline had the highest overall PESQ and ESTOI. These scores describe one seed and one held-out noise type. The demographics workbook was unavailable during evaluation, so speaker-group scores are omitted.
+
+Per-clip scores on Kuma are in `~/experiments/pvqd_holdout_str/eval_test.csv`.
+
 ## Summary table
 
 All numbers are on the **validation set** (178 clips, 30 speakers the model never trains on), at the **best epoch** of each run.
