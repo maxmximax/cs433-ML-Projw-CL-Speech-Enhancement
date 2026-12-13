@@ -626,6 +626,35 @@ The scratch hard-first run gained about **0.27 dB less** than its easy-first cou
 - **Pretraining matters:** from scratch is about 1.7 dB below fine-tuning, level with the pretrained model alone. Its gap (2.1 dB) is smaller than the pretrained model's but it is worse on both groups.
 - Caveat: 175 clips and 9 healthy speakers; per-condition rows have 38 to 72 clips.
 
+### Is the healthy-pathological gap real? Speaker-level bootstrap (test set), 13 Dec
+
+Clips from the same speaker are correlated, so a plain average over 54 and 109 clips overstates how sure we are. `NeMoSimplified/group_gap.py` resamples **speakers** within each group (10,000 draws, seed 0) and gives a 95% interval for the gap (healthy Δ minus pathological Δ). For a difference between two models it reuses the same speaker draws for both (paired). Same test CSV as above, no new runs; seeds are averaged per clip.
+
+```bash
+cd NeMoSimplified
+python group_gap.py "$DATA/Ratings Spreadsheets/Demographics.xlsx" ~/experiments/eval_test_final.csv \
+    --avg shuffled='base_s.' --avg easy_first='easy_s.' \
+    --pair pretrained,shuffled --pair easy_first,shuffled --pair scr_easy,scr_base   # add --metric pesq / estoi
+```
+
+| Model | Healthy Δ | Pathological Δ | Gap (SI-SDR, dB) | Gap 95% CI |
+|---|---|---|---|---|
+| pretrained | +10.34 | +6.70 | 3.65 | [1.65, 6.10] |
+| fine-tuned, shuffled (3 seeds) | +10.95 | +9.03 | 1.92 | [0.66, 3.24] |
+| fine-tuned, easy first (3 seeds) | +10.96 | +9.04 | 1.92 | [0.66, 3.25] |
+| scratch, shuffled | +9.33 | +7.22 | 2.11 | [0.81, 3.49] |
+| scratch, easy first | +9.22 | +7.18 | 2.04 | [0.82, 3.32] |
+
+| Gap difference (paired) | SI-SDR (dB) | PESQ | ESTOI |
+|---|---|---|---|
+| pretrained − shuffled | +1.73 [+0.51, +3.24] | +0.08 [+0.01, +0.17] | +0.02 [+0.01, +0.04] |
+| easy first − shuffled | −0.00 [−0.09, +0.09] | −0.02 [−0.04, +0.00] | +0.00 [−0.00, +0.00] |
+| scratch easy − scratch shuffled | −0.07 [−0.39, +0.20] | +0.00 [−0.04, +0.04] | −0.00 [−0.01, +0.01] |
+
+- **Fine-tuning really narrows the gap:** the reduction (+1.7 dB SI-SDR) stays above zero when speakers are resampled, and PESQ and ESTOI agree.
+- **The curriculum does not change the gap:** easy first minus shuffled is 0.00 dB, interval ±0.09.
+- Caveat: with 9 healthy speakers the gap of each single model is wide (shuffled: 0.7 to 3.2 dB). Hard first is not in this table yet (its test CSV is on Gauthier's account).
+
 ---
 
 ## Where the street-noise gain comes from (val and test), 7 Dec
