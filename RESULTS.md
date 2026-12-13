@@ -50,6 +50,24 @@ Easy first led baseline by 0.058 dB SI-SDR overall and by 0.178 dB on the 10 cli
 
 Per-clip scores on Kuma are in `~/experiments/pvqd_holdout_str/eval_test.csv`.
 
+### Four-noise holdout results
+
+Each split uses the other three noise types for fine-tuning and validation, with the same speaker assignments as the standard split. Each method uses seed 0. The STR row below uses the retry report. Its hard-first ESTOI is 0.751, compared with 0.752 in the original STR report above.
+
+Each cell lists SI-SDR (dB), PESQ, and ESTOI. The pooled row weights each split by its test clip count and is approximate because the source means were rounded.
+
+| Held out | Clips | Noisy | Baseline | Easy-first | Hard-first |
+|---|---:|---|---|---|---|
+| BUS | 43 | 4.662 / 1.369 / 0.706 | 15.749 / 2.347 / 0.868 | 15.794 / 2.356 / 0.870 | 15.665 / 2.322 / 0.865 |
+| CAF | 44 | 4.135 / 1.165 / 0.493 | 14.253 / 1.980 / 0.725 | 14.190 / 1.971 / 0.722 | 14.136 / 1.963 / 0.724 |
+| PED | 50 | 4.917 / 1.170 / 0.481 | 12.613 / 1.846 / 0.715 | 12.626 / 1.852 / 0.714 | 12.441 / 1.826 / 0.711 |
+| STR | 38 | 4.122 / 1.165 / 0.516 | 13.449 / 2.033 / 0.758 | 13.507 / 2.006 / 0.756 | 13.311 / 1.977 / 0.751 |
+| Pooled | 175 | 4.485 / 1.217 / 0.547 | 13.977 / 2.043 / 0.764 | 13.989 / 2.039 / 0.763 | 13.848 / 2.015 / 0.761 |
+
+Easy-first minus baseline SI-SDR is +0.045 dB (BUS), −0.063 dB (CAF), +0.013 dB (PED), and +0.058 dB (STR). The clip-weighted difference is about +0.012 dB. The baseline leads on pooled PESQ and ESTOI and exceeds hard-first on all three metrics in every split.
+
+Kuma reports are in `/scratch/doupeux/experiments/pvqd_holdout_retry2/{BUS,PED,STR}/eval_test.txt` and `/scratch/doupeux/experiments_archive/pvqd_holdout_all/CAF/eval_test.txt`.
+
 ## Summary table
 
 All numbers are on the **validation set** (178 clips, 30 speakers the model never trains on), at the **best epoch** of each run.
