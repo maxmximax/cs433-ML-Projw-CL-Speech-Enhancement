@@ -1,9 +1,21 @@
-"""External progressive-depth forward pass for NeMo's NCSN++ estimator.
+"""Progressive-depth forward pass for NeMo's NCSN++ U-Net (Model Curriculum).
 
-This module does not modify NeMo's installed source files or model parameters.
-It replaces only the *instance* forward method of the NCSN++ core at runtime.
-Same as NeMo's NCSN++ forward, except: (1) down path runs only the first K blocks per resolution,
-(2) up path runs only the last K blocks per group. At K=3 it is identical to the original.
+Instead of editing NeMo's source files, we swap the `forward` method of
+`estimator.ncsnpp` at runtime. All 3 residual blocks per resolution still exist
+in memory; we just choose how many (`K = active_res_blocks`) actually run:
+  - Down path: run the FIRST K blocks of each resolution.
+  - Up path:   run the LAST  K blocks of each resolution.
+
+Why this works cleanly when K increases from 1 -> 2 -> 3 (from scratch):
+  1. Channel sizes stay valid: on the down path only the first block of a level
+     can change channels (128 -> 256), and on the up path only the last block
+     changes them back (256 -> 128). Keeping first K down and last K up means
+     those channel-changing blocks are always active from K=1.
+  2. Untrained blocks don't add random noise: each ResNet block computes
+     `(x + h) / sqrt(2)`, where `x` is the skip input and `h`'s last conv starts
+     with tiny weights (`1e-5`, basically 0). So a newly activated block starts
+     by passing `x` through (`~x / sqrt(2)`) and learns gradually from there.
+  3. At K=3, this runs the exact same forward pass as original NeMo.
 """
 from types import MethodType
 from typing import Optional
@@ -76,41 +88,46 @@ def _progressive_ncsnpp_forward(
         for image, projection in zip(pyramid, self.input_pyramid)
     ]
 
-    # Down path. Input blocks are stored resolution-by-resolution, shallow to deep.
+    # Down path: 4 resolutions (full -> 1/2 -> 1/4 -> 1/8), 3 blocks each in a flat list.
+    # At each resolution we only run the FIRST K blocks:
+    #   - block 0 handles any channel change (128 -> 256 at res 1), so it must always run.
+    #   - blocks 1 and 2 keep the same channels, so skipping them keeps all shapes valid.
+    # Every active block saves its output in `history` for the U-Net skip connections.
     history = []
     hidden = torch.zeros_like(pyramid[0])
 
     for resolution, image in enumerate(pyramid):
         hidden = (hidden + image) / math.sqrt(2.0)
         hidden = mask_sequence_tensor(hidden, lengths)
-        
-        # CHANGED: original ran all 3 blocks with next(iter). Now we index the flat list directly
-        first_block = resolution * max_blocks       # where this resolution's group starts (0, 3, 6)
-        for block_offset in range(active_blocks):   # only the first K blocks of the group
+
+        first_block = resolution * max_blocks       # start index of this resolution (0, 3, 6, 9)
+        for block_offset in range(active_blocks):   # only run blocks 0 .. K-1 (skip the rest)
             block = self.input_blocks[first_block + block_offset]
             hidden = block(hidden, condition)
             hidden = mask_sequence_tensor(hidden, lengths)
-            history.append(hidden) # saved for skip connection: K per resolution now
+            history.append(hidden)                  # K skip tensors saved for this resolution
 
         if resolution != self.num_resolutions - 1:
             hidden = self.downsample(hidden)
             lengths = (lengths / 2).ceil().long()
 
-    
-    # CHANGED: original used all of self.output_blocks.
-    # Output blocks are stored deep -> shallow, 3 per group.
-    # From each group take the LAST K, so the count matches the K saved tensors in history.
+    # Up path: mirror of the down path (deep -> shallow, 4 groups of 3 blocks).
+    # We take the LAST K blocks of each group because:
+    #   - the last block does the channel drop back down (256 -> 128), so it must always run.
+    #   - taking K blocks per group matches the K skip tensors saved per level in `history`.
     selected_output_blocks = []
     for group_index in range(self.num_resolutions):
         group_start = group_index * max_blocks
         selected_output_blocks.extend(
             self.output_blocks[
-                group_start + (max_blocks - active_blocks): # skip the first (3-K) blocks of the group
-                group_start + max_blocks                    # up to the end of the group
+                group_start + (max_blocks - active_blocks):  # skip the first (3 - K) blocks
+                group_start + max_blocks                     # keep the last K blocks
             ]
         )
 
-    # Up path with the original skip-connection and projection logic.
+    # Walk back up the U-Net, pairing each saved skip tensor (deepest first) with its up block.
+    # When the next skip has a bigger spatial size, we finished this resolution:
+    # save `hidden` for the final multi-scale sum, then upsample by 2x.
     to_project = []
     for residual, block in zip(reversed(history), selected_output_blocks):
         if hidden.shape != residual.shape:
@@ -118,11 +135,11 @@ def _progressive_ncsnpp_forward(
             hidden = self.upsample(hidden)
             lengths = (lengths * 2).long()
 
-        hidden = (hidden + residual) / math.sqrt(2.0)
+        hidden = (hidden + residual) / math.sqrt(2.0)  # U-Net skip connection
         hidden = block(hidden, condition)
         hidden = mask_sequence_tensor(hidden, lengths)
 
-    to_project.append(hidden)
+    to_project.append(hidden)  # full-resolution (last) output
 
     if len(to_project) != self.num_resolutions:
         raise RuntimeError(
