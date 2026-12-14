@@ -644,16 +644,24 @@ python group_gap.py "$DATA/Ratings Spreadsheets/Demographics.xlsx" ~/experiments
 | fine-tuned, easy first (3 seeds) | +10.96 | +9.04 | 1.92 | [0.66, 3.25] |
 | scratch, shuffled | +9.33 | +7.22 | 2.11 | [0.81, 3.49] |
 | scratch, easy first | +9.22 | +7.18 | 2.04 | [0.82, 3.32] |
+| fine-tuned, hard first, lr 1e-5 (runs 22-23) | +10.85 | +8.91 | 1.94 | [0.67, 3.29] |
+| fine-tuned, hard first, lr 3e-5 (runs 24-25) | +10.85 | +8.82 | 2.03 | [0.74, 3.41] |
+| scratch, hard first (run 26) | +9.02 | +6.85 | 2.17 | [0.80, 3.68] |
 
 | Gap difference (paired) | SI-SDR (dB) | PESQ | ESTOI |
 |---|---|---|---|
 | pretrained − shuffled | +1.73 [+0.51, +3.24] | +0.08 [+0.01, +0.17] | +0.02 [+0.01, +0.04] |
 | easy first − shuffled | −0.00 [−0.09, +0.09] | −0.02 [−0.04, +0.00] | +0.00 [−0.00, +0.00] |
 | scratch easy − scratch shuffled | −0.07 [−0.39, +0.20] | +0.00 [−0.04, +0.04] | −0.00 [−0.01, +0.01] |
+| hard first − shuffled | +0.03 [−0.04, +0.10] | +0.00 [−0.01, +0.02] | +0.00 [−0.00, +0.00] |
+| hard first − easy first | +0.03 [−0.08, +0.15] | +0.02 [−0.00, +0.05] | −0.00 [−0.01, +0.00] |
+| scratch hard − scratch shuffled | +0.06 [−0.11, +0.25] | +0.01 [−0.02, +0.03] | −0.00 [−0.01, +0.01] |
 
 - **Fine-tuning really narrows the gap:** the reduction (+1.7 dB SI-SDR) stays above zero when speakers are resampled, and PESQ and ESTOI agree.
-- **The curriculum does not change the gap:** easy first minus shuffled is 0.00 dB, interval ±0.09.
-- Caveat: with 9 healthy speakers the gap of each single model is wide (shuffled: 0.7 to 3.2 dB). Hard first is not in this table yet (its test CSV is on Gauthier's account).
+- **The curriculum does not change the gap, in either order:** easy first minus shuffled is 0.00 dB (±0.09), hard first minus shuffled +0.03 dB [−0.04, +0.10], from scratch too. Hard first is slightly lower for both groups (SI-SDR gain −0.10 healthy, −0.12 pathological vs shuffled), not for one group only.
+- Caveat: with 9 healthy speakers the gap of each single model is wide (shuffled: 0.7 to 3.2 dB).
+- **Hard-first data:** Gauthier's per-clip file `eval_test_hard_first_5263853.csv` (Kuma job 5263853; models `noisy`, `run22`-`run26`) has no speaker column, so speakers were added by file name from `eval_test_final.csv`. Same 175 clips, identical noisy-input scores, and the gains match the hard-first table above (+9.507, +9.506, …). Command: same as above plus that file and `--avg hard_first='run2[23]' --avg hard_first_3e-5='run2[45]' --avg scr_hard='run26' --pair hard_first,shuffled --pair hard_first,easy_first --pair scr_hard,scr_base`.
+- **Hard-first absolute test scores** (the dashes in the hard-first table above), mean over clips: lr 1e-5 (runs 22-23) SI-SDR 13.99, PESQ 2.02, ESTOI 0.762; lr 3e-5 (runs 24-25) 13.93 / 2.00 / 0.762; scratch (run 26) 12.02 / 1.79 / 0.710.
 
 ---
 
