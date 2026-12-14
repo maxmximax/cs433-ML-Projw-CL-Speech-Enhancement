@@ -9,13 +9,15 @@ We test whether curriculum learning helps a pretrained speech enhancement model 
 - **Data curriculum:** the order of the training clips changes, with clips ranked by input SNR (`easy_first`, `hard_first`) against shuffled training (`baseline`).
 - **Model curriculum:** the number of active residual blocks grows during training (`MODEL_CURRICULUM=progressive`).
 
-Main result (test set, 175 clips from 30 unseen speakers): fine-tuning on PVQD raises SI-SDR from 12.35 to 14.10 dB and narrows the healthy/pathological gap from 3.64 to 1.92 dB, while ordering the clips by SNR brings no overall gain: easy-first minus shuffled is +0.004 dB (95% CI [-0.036, 0.046]), and hard-first is slightly lower. Full numbers are in [`RESULTS.md`](RESULTS.md) and [`RESULTS_MODEL_CL.md`](RESULTS_MODEL_CL.md).
+Main result (test set, 175 clips from 30 unseen speakers): fine-tuning on PVQD raises SI-SDR from 12.35 to 14.10 dB and narrows the healthy/pathological gap from 3.65 to 1.92 dB, while ordering the clips by SNR brings no overall gain: easy-first minus shuffled is +0.004 dB (95% CI [-0.036, 0.046]), and hard-first is slightly lower. Full numbers are in [`RESULTS.md`](RESULTS.md) and [`RESULTS_MODEL_CL.md`](RESULTS_MODEL_CL.md).
 
 ## Repository layout
 
 ```
 RESULTS.md                    every run: settings, folders, val/test scores, analyses
 RESULTS_MODEL_CL.md           model-curriculum runs only
+results/                      per-clip test and validation scores behind the tables (start with results/README.md)
+requirements.txt              package versions we ran
 NeMoSimplified/               trimmed fork of NVIDIA NeMo (audio collection) supplied by the hosting lab
   train_gnoto.sh              training launcher (any machine with 1 GPU); all settings via env vars
   scitas/setup_kuma.sh        one-time environment setup on EPFL SCITAS Kuma
@@ -54,10 +56,10 @@ bash scitas/setup_kuma.sh /path/to/pvqd_enh_chime
 # Any other machine:
 python -m venv ~/venvs/se && source ~/venvs/se/bin/activate
 pip install torch==2.9.1 torchaudio==2.9.1   # pick the CUDA build that matches your driver
-pip install -r requirements-gnoto.txt
+pip install -r ../requirements.txt            # versions we ran; GNoto (Python 3.13): requirements-gnoto.txt
 python preprocessing/make_manifests.py /path/to/pvqd_enh_chime
 ```
-`requirements-lock.txt` lists the exact versions of the environment that produced our results (`pip freeze` on Kuma).
+`requirements.txt` (repo root) pins the packages we use to the versions we ran; `requirements-lock.txt` is the full `pip freeze` of that environment on Kuma.
 `make_manifests.py` uses seed 0 and splits by speaker: 236 / 30 / 30 speakers, 1,410 / 178 / 175 clips. We checked that it reproduces our split exactly.
 
 ## Reproducing the results
@@ -103,6 +105,7 @@ python evaluate.py $DATA/dataset_test.json pretrained=$CKPT \
   --arch $CKPT --csv $RUNS/eval_test.csv --demographics "$DATA/Ratings Spreadsheets/Demographics.xlsx"
 python score_noisy.py $DATA/dataset_test.json        # noisy-input reference
 ```
+The per-clip scores of our own runs are in `results/` (see `results/README.md`).
 Speaker-level confidence intervals for the healthy/pathological gap (resamples speakers, not clips; seeds are averaged per clip):
 ```bash
 python group_gap.py "$DATA/Ratings Spreadsheets/Demographics.xlsx" $RUNS/eval_test.csv \
@@ -112,6 +115,8 @@ python group_gap.py "$DATA/Ratings Spreadsheets/Demographics.xlsx" $RUNS/eval_te
 Runtime on one L40S at batch size 1: about 1.5 min per epoch, so a 30-epoch fine-tuning run takes under an hour and a from-scratch run 3 to 4 hours.
 
 ## Our changes to the supplied NeMo code
+
+`NeMoSimplified/nemo/` is a reduced copy of NVIDIA NeMo 2.1.0rc0 (https://github.com/NVIDIA/NeMo), licensed under the Apache License 2.0 (`NeMoSimplified/LICENSE`). The hosting lab removed the parts not needed for speech enhancement. We modified five NeMo files (`collections/audio/models/enhancement.py` and `audio_to_audio.py`, `collections/asr/parts/preprocessing/feature_loader.py` and `segment.py`, `collections/common/parts/preprocessing/collections.py`) and the training script and config in `examples/audio/`; all other NeMo files are unchanged.
 
 - `curriculum/` (new) and two hooks in `examples/audio/audio_to_audio_train.py`: the data sampler is installed through the dataloader config (`model.train_ds.curriculum*`), the model curriculum through a Lightning callback.
 - NumPy 2 / Python 3.13 compatibility fixes, `.gitignore` fix so that `nemo/collections/*/data` packages are tracked, removal of a duplicated forward pass in `training_step`. The details are in `NeMoSimplified/GNOTO.md`.
