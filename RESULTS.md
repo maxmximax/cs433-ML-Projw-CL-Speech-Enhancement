@@ -574,15 +574,15 @@ SI-SDR, mean of 3 seeds for the fine-tuned models (Δ = improvement over the noi
 | **Easy first, lr 1e-5, mean of 3** | **14.11 ± 0.016** | 2.06 | 0.768 | +9.62 | +0.84 | +0.221 | +9.65 |
 | From scratch, baseline (run 7) | 12.36 | 1.79 | 0.706 | +7.88 | +0.58 | +0.159 | +7.99 |
 | From scratch, easy first (run 9) | 12.29 | 1.81 | 0.712 | +7.80 | +0.59 | +0.165 | +7.94 |
-| Hard first, fine-tune, lr 1e-5, seed 1 (run 22) | — | — | — | +9.507 | +0.801 | +0.215 | +9.51 |
-| Hard first, fine-tune, lr 1e-5, seed 2 (run 23) | — | — | — | +9.506 | +0.808 | +0.216 | +9.52 |
-| Hard first, fine-tune, lr 3e-5, seed 1 (run 24) | — | — | — | +9.457 | +0.781 | +0.215 | +9.48 |
-| Hard first, fine-tune, lr 3e-5, seed 2 (run 25) | — | — | — | +9.424 | +0.781 | +0.215 | +9.48 |
-| From scratch, hard first, lr 1e-4, 20 epochs per stage (run 26) | — | — | — | +7.535 | +0.576 | +0.163 | +7.70 |
+| Hard first, fine-tune, lr 1e-5, seed 1 (run 22) | 13.993 | 2.018 | 0.762 | +9.507 | +0.801 | +0.215 | +9.51 |
+| Hard first, fine-tune, lr 1e-5, seed 2 (run 23) | 13.991 | 2.024 | 0.763 | +9.506 | +0.808 | +0.216 | +9.52 |
+| Hard first, fine-tune, lr 3e-5, seed 1 (run 24) | 13.942 | 1.998 | 0.762 | +9.457 | +0.781 | +0.215 | +9.48 |
+| Hard first, fine-tune, lr 3e-5, seed 2 (run 25) | 13.910 | 1.998 | 0.762 | +9.424 | +0.781 | +0.215 | +9.48 |
+| From scratch, hard first, lr 1e-4, 20 epochs per stage (run 26) | 12.020 | 1.792 | 0.710 | +7.535 | +0.576 | +0.163 | +7.70 |
 
 Kuma job 5263853 evaluated the best EMA checkpoint of each run, selected by validation SI-SDR, on all 175 clips in `dataset_test.json`. Per-clip scores are in `~/experiments/eval_test_hard_first_5263853.csv` on Kuma.
 
-The hard-first output reports gains over noisy input. Dashes indicate that absolute scores were unavailable in the supplied output.
+Absolute test scores for runs 22–26 are means over the 175 per-clip scores in the CSV. The reported gains use the same clips and their noisy inputs.
 
 **Hard-first test SI-SDR gains by input difficulty**
 
