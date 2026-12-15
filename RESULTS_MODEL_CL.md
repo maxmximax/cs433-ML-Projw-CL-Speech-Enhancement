@@ -85,7 +85,7 @@ Because test clips are slightly less noisy overall than validation clips (`4.49`
 | Pretrained only (`predictive.nemo`) | 12.35 | 1.852 | 0.739 | +7.87 | +7.85 |
 | Fine-tune baseline, lr 1e-5 (mean of 3) | **14.10** | **2.060** | **0.767** | **+9.62** | +9.64 |
 | **From scratch, NO curriculum (run 7)** | **12.36** | **1.790** | **0.706** | **+7.88** | **+7.99** |
-| From scratch, Data CL `easy_first` (run 9) | 12.29 | 1.810 | **0.712** | +7.80 | +7.94 |
+| From scratch, Data CL `easy_first` (run 9) | 12.28 | 1.810 | **0.712** | +7.80 | +7.94 |
 | **Combined Model CL + Data CL `st10`, mean of 3 (39–41)** | **12.49 ± 0.05** | 1.818 ± 0.008 | **0.711 ± 0.002** | **+8.00** | **+8.08** |
 | &nbsp;&nbsp;↳ `comb_cl` s0 (run 39, K=3) | **12.54** | 1.826 | **0.712** | **+8.06** | +8.12 |
 | &nbsp;&nbsp;↳ `comb_cl` s1 (run 40, K=3) | 12.45 | 1.810 | 0.709 | +7.97 | +8.05 |
@@ -264,7 +264,7 @@ Evaluated with `evaluate_model_CL.py` on two converged `K=3/3` `st10` checkpoint
 
 1. **Combined Model CL + Data CL (3 seeds: runs 39–41) is consistently the strongest from-scratch method on both validation and test:**
    - **Validation:** **`11.71 ± 0.03 dB`** (`11.68`, `11.70`, `11.74 dB` — **all 3 seeds beat every other from-scratch model**: `+0.10 dB` over scratch baseline `11.61`, `+0.09 dB` over Model CL alone `11.62`, `+0.14 dB` over Data CL alone `11.57`).
-   - **Test:** **`12.49 ± 0.05 dB`** (`12.45`, `12.47`, `12.54 dB` — **all 3 seeds beat every other from-scratch model**: `+0.13 dB` over scratch baseline `12.36`, `+0.14 dB` over pretrained-only `12.35`, `+0.09 dB` over Model CL alone `12.40`, `+0.20 dB` over Data CL alone `12.29`), PESQ `1.818 ± 0.008`, ESTOI `0.711 ± 0.002`.
+   - **Test:** **`12.49 ± 0.05 dB`** (`12.45`, `12.47`, `12.54 dB` — **all 3 seeds beat every other from-scratch model**: `+0.13 dB` over scratch baseline `12.36`, `+0.14 dB` over pretrained-only `12.35`, `+0.09 dB` over Model CL alone `12.40`, `+0.20 dB` over Data CL alone `12.28`), PESQ `1.818 ± 0.008`, ESTOI `0.711 ± 0.002`.
    - **Why it works:** synchronizing shallow depth (`K=1`) with easy clips (`SNR ≥ 7 dB`) prevents a full-capacity network from overfitting the small easy subset early while avoiding forcing a shallow 1-block network to handle `-6 dB` clips prematurely.
 2. **Pathological voice generalization:**
    - **Model CL alone** ties or slightly edges the no-curriculum scratch baseline (`11.74–11.83` vs `11.73 dB` pathological SI-SDR; Healthy–Pathological Δ gap `2.01–2.17` vs `2.11 dB`).

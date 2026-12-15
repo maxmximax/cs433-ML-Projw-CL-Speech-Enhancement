@@ -111,6 +111,11 @@ Speaker-level confidence intervals for the healthy/pathological gap (resamples s
 python group_gap.py "$DATA/Ratings Spreadsheets/Demographics.xlsx" $RUNS/eval_test.csv \
   --pair pretrained,baseline --pair easy_first,baseline   # --metric pesq / estoi for the other metrics; --avg NAME=REGEX merges seeds
 ```
+Fig. 1 of the report (SI-SDR gain of healthy and pathological speakers per model), from our per-clip scores:
+```bash
+python plot_gap.py "$DATA/Ratings Spreadsheets/Demographics.xlsx" ../results/eval_test_final.csv \
+  ../results/eval_test_hard_first.csv -o fig_gap.pdf
+```
 
 Runtime on one L40S at batch size 1: about 1.5 min per epoch, so a 30-epoch fine-tuning run takes under an hour and a from-scratch run 3 to 4 hours.
 
