@@ -120,6 +120,7 @@ Runtime on one L40S at batch size 1: about 1.5 min per epoch, so a 30-epoch fine
 
 - `curriculum/` (new) and two hooks in `examples/audio/audio_to_audio_train.py`: the data sampler is installed through the dataloader config (`model.train_ds.curriculum*`), the model curriculum through a Lightning callback.
 - NumPy 2 / Python 3.13 compatibility fixes, `.gitignore` fix so that `nemo/collections/*/data` packages are tracked, removal of a duplicated forward pass in `training_step`. The details are in `NeMoSimplified/GNOTO.md`.
+- File paths that pointed to the hosting lab's cluster are replaced by `[YOUR_FILEPATH]` (in `examples/audio/*.py`, `examples/audio/conf/predictive.yaml`, `preprocessing/create_data_noisetype_name.py` and `preprocessing/slurm_create_data.sh`). Our training scripts pass the checkpoint path on the command line, so reproducing the results needs no change. To rebuild the dataset with `create_data_noisetype_name.py`, set these paths to your own copies of PVQD and CHiME-3.
 
 ## References
 
