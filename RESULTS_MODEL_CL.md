@@ -260,7 +260,7 @@ Evaluated with `evaluate_model_CL.py` on two converged `K=3/3` `st10` checkpoint
 
 ---
 
-## 6. Key Takeaways (Report-Ready)
+## 6. Key Takeaways
 
 1. **Combined Model CL + Data CL (3 seeds: runs 39–41) is consistently the strongest from-scratch method on both validation and test:**
    - **Validation:** **`11.71 ± 0.03 dB`** (`11.68`, `11.70`, `11.74 dB` — **all 3 seeds beat every other from-scratch model**: `+0.10 dB` over scratch baseline `11.61`, `+0.09 dB` over Model CL alone `11.62`, `+0.14 dB` over Data CL alone `11.57`).

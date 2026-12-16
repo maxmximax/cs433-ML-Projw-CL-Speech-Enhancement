@@ -27,7 +27,7 @@ Model depth (K = active residual blocks per resolution), NEW:
                   Loads the checkpoint once.
 
 Usage (from NeMoSimplified/, venv active):
-    python evaluate.py /home/data/pvqd_enh_chime/dataset_val.json \\
+    python evaluate_model_CL.py /home/data/pvqd_enh_chime/dataset_val.json \\
         pretrained=predictive.nemo \\
         baseline=/home/experiments/baseline \\
         small=/home/experiments/curr_stop40@1 \\

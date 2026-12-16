@@ -15,7 +15,7 @@ Main result (test set, 175 clips from 30 unseen speakers): fine-tuning on PVQD r
 
 ```
 RESULTS.md                    every run: settings, folders, val/test scores, analyses
-RESULTS_MODEL_CL.md           model-curriculum runs only
+RESULTS_MODEL_CL.md           model-curriculum and combined-curriculum runs
 results/                      per-clip test and validation scores behind the tables (start with results/README.md)
 requirements.txt              package versions we ran
 NeMoSimplified/               trimmed fork of NVIDIA NeMo (audio collection) supplied by the hosting lab
@@ -27,7 +27,7 @@ NeMoSimplified/               trimmed fork of NVIDIA NeMo (audio collection) sup
   curriculum/                 our code
     difficulty.py             SNR -> easy / medium / hard
     sampler.py                CurriculumSampler (easy_first / hard_first), README.md explains it
-    model_curriculum*.py      progressive-depth curriculum, README_model_curriculum.md explains it
+    model_curriculum*.py      progressive-depth curriculum (README_model_curriculum.md, UNET_AND_MODEL_CURRICULUM_EXPLAINED.md)
     speakers.py               healthy / pathological / unknown groups from PVQD Demographics.xlsx
   evaluate.py                 scores models on a manifest: overall, per speaker group, SNR level, noise type
   evaluate_model_CL.py        same, plus evaluation of a checkpoint at a reduced depth (name=path@K)
@@ -91,7 +91,23 @@ BATCH=1 EPOCHS=1000 LR=1e-4 PATIENCE=100 CURRICULUM=easy_first STAGE_EPOCHS=20 E
 BATCH=1 EPOCHS=1000 LR=1e-4 PATIENCE=100 CURRICULUM=hard_first STAGE_EPOCHS=20 EXP_DIR=$RUNS/scratch_hard_first bash train_gnoto.sh $DATA scratch
 ```
 
-**3. Model curriculum**: see `curriculum/README_model_curriculum.md`. The stage length is set with `MODEL_CURRICULUM_STAGE_EPOCHS` (default 10); `STAGE_EPOCHS` only affects the data curriculum.
+**3. Model curriculum and combined curriculum** (Table I & Table III of the report; `RESULTS_MODEL_CL.md` runs 27-41; see `curriculum/README_model_curriculum.md`). Note that `MODEL_CURRICULUM_STAGE_EPOCHS` sets the model-depth stage length (default 10), while `STAGE_EPOCHS` only affects the data curriculum:
+```bash
+# Progressive depth alone (from scratch, E_s in {10, 20, 50}; use PATIENCE=150 for E_s=50)
+BATCH=1 EPOCHS=500 LR=1e-4 PATIENCE=100 SEED=0 MODEL_CURRICULUM=progressive MODEL_CURRICULUM_STAGE_EPOCHS=10 \
+  EXP_DIR=$RUNS/model_cl_st10 bash train_gnoto.sh $DATA scratch
+
+# Combined Model CL + Data CL (synchronized E_s=10, 3 seeds: runs 39-41)
+for SEED in 0 1 2; do
+  BATCH=1 EPOCHS=500 LR=1e-4 PATIENCE=100 SEED=$SEED CURRICULUM=easy_first STAGE_EPOCHS=10 \
+    MODEL_CURRICULUM=progressive MODEL_CURRICULUM_STAGE_EPOCHS=10 \
+    EXP_DIR=$RUNS/combined_cl_easy_st10_s$SEED bash train_gnoto.sh $DATA scratch
+done
+
+# Evaluate at each checkpoint's active depth @K (or @1,2,3 for depth ablation)
+python evaluate_model_CL.py $DATA/dataset_test.json \
+  comb_s0=$RUNS/combined_cl_easy_st10_s0@3 --arch $CKPT --csv $RUNS/eval_model_cl_test.csv
+```
 
 **4. Leave-one-noise-out** (Table II; 4 splits x 3 schedules, then evaluation of each split)
 ```bash

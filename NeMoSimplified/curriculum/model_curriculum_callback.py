@@ -8,7 +8,7 @@ from .model_curriculum import install_model_curriculum, set_active_res_blocks
 
 class ModelCurriculumCallback(Callback):
     """Increase active residual blocks by one every ``stage_epochs`` epochs.
-    we call number of active blok K
+    We call the number of active blocks K.
 
     Example with num_res_blocks=3 and stage_epochs=10:
         epochs 0-9:   1 active block per resolution
@@ -24,7 +24,7 @@ class ModelCurriculumCallback(Callback):
             raise ValueError("start_blocks must be >= 1")
         # how many epochs to stay at each depth.
         self.stage_epochs = int(stage_epochs)
-        # how many blocks do we start with (so K at epoch 0
+        # how many blocks we start with (i.e. K at epoch 0)
         self.start_blocks = int(start_blocks)
         # remembers the last printed state
         self._last_logged = None

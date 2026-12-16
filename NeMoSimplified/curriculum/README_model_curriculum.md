@@ -44,9 +44,12 @@ computed from `max_epochs`, and every stage has the same length. With
 1000 epochs and `stage_epochs=10`, only 20 epochs are spent on the shallow
 stages and 980 at full depth.
 
-Example for a long run: `EPOCHS=1000`, `STAGE_EPOCHS=100` gives K=1 for
-epochs 0-99, K=2 for 100-199 and K=3 for 200-999. 100 is a starting guess,
-not a tuned value.
+Example for a long run: `EPOCHS=500`, `MODEL_CURRICULUM_STAGE_EPOCHS=50` gives K=1 for
+epochs 0-49, K=2 for 50-99 and K=3 for 100+.
+
+For a short intuitive walkthrough of the U-Net architecture and why newly activated
+blocks from scratch start near pass-through (`init_scale=1e-5`), see
+[`UNET_AND_MODEL_CURRICULUM_EXPLAINED.md`](UNET_AND_MODEL_CURRICULUM_EXPLAINED.md).
 
 ---
 
@@ -56,8 +59,9 @@ not a tuned value.
 | --- | --- |
 | `curriculum/model_curriculum.py` | Forward-pass adapter and helpers. |
 | `curriculum/model_curriculum_callback.py` | Lightning callback. Decides when to increase K, at epoch boundaries. |
-| `audio_to_audio_integration.py` | The small change to make in your training entry point. |
-| `train_gnoto.sh` | Launcher for GNoto (no SLURM). |
+| `examples/audio/audio_to_audio_train.py` | Training entry point (attaches the callback and enables DDP `find_unused_parameters=True`). |
+| `evaluate_model_CL.py` | Evaluation script supporting depth selection (`name=path@K` or `@1,2,3`). |
+| `train_gnoto.sh` / `scitas/train_kuma.sbatch` | Launchers for GNoto and SCITAS Kuma. |
 
 No NVIDIA NeMo source file needs to be edited.
 
@@ -126,13 +130,38 @@ nohup bash train_gnoto.sh /home/data/pvqd_enh_chime finetune \
   > /home/model_curriculum_30epochs.log 2>&1 &
 ```
 
-### From scratch
-
-Same thing, but use `scratch` (the default mode, random weights, no checkpoint):
+### From scratch (recommended; Model CL alone)
 
 ```bash
-nohup bash train_gnoto.sh /home/data/pvqd_enh_chime scratch \
-  > /home/model_curriculum_scratch.log 2>&1 &
+export MODEL_CURRICULUM=progressive
+export MODEL_CURRICULUM_STAGE_EPOCHS=10
+export MODEL_CURRICULUM_START_BLOCKS=1
+export BATCH=1 LR=1e-4 EPOCHS=500 PATIENCE=100 SEED=0
+export EXP_DIR=~/experiments/model_cl_st10_lr1e-4
+
+bash train_gnoto.sh /path/to/pvqd_enh_chime scratch
+```
+
+### Combined Model CL + Data CL (`easy_first`, synchronized `E_s=10`)
+
+```bash
+export MODEL_CURRICULUM=progressive MODEL_CURRICULUM_STAGE_EPOCHS=10 MODEL_CURRICULUM_START_BLOCKS=1
+export CURRICULUM=easy_first STAGE_EPOCHS=10
+export BATCH=1 LR=1e-4 EPOCHS=500 PATIENCE=100 SEED=0
+export EXP_DIR=~/experiments/combined_cl_easy_st10_lr1e-4_s0
+
+bash train_gnoto.sh /path/to/pvqd_enh_chime scratch
+```
+
+### Evaluating at specific depths (`@K`)
+
+If a run's best checkpoint was saved before `K=3` unlocked (e.g., at `K=1` or `K=2`), evaluate it with `evaluate_model_CL.py` at its matching active depth `@K`:
+
+```bash
+python evaluate_model_CL.py /path/to/pvqd_enh_chime/dataset_test.json \
+  comb_cl=~/experiments/combined_cl_easy_st10_lr1e-4_s0@3 \
+  st50_k1=~/experiments/model_cl_run2New_st50_lr1e-4_s0@1 \
+  ablation=~/experiments/model_cl_st10_lr1e-4@1,2,3
 ```
 
 ### Baseline (original full-depth model)
@@ -141,7 +170,7 @@ nohup bash train_gnoto.sh /home/data/pvqd_enh_chime scratch \
 unset MODEL_CURRICULUM
 ```
 
-Follow a detached run with `tail -f <logfile>`.
+On SCITAS Kuma, replace `bash train_gnoto.sh` with `sbatch --job-name=<name> scitas/train_kuma.sbatch`. Follow a detached run with `tail -f <logfile>`.
 
 ---
 
@@ -162,8 +191,9 @@ Follow a detached run with `tail -f <logfile>`.
   `CURRICULUM` / `STAGE_EPOCHS` in `train_gnoto.sh` control the data sampler.
   They are independent.
 - **DDP.** With several GPUs, `find_unused_parameters=True` is needed because
-  some blocks are unused in early stages.
-- **Not yet verified on GNoto.** Run the smoke test and check the schedule log
-  and validation metrics before launching a long run.
+  some blocks are unused in early stages (handled automatically in `audio_to_audio_train.py`).
+- **Fine-tuning vs. from scratch.** Progressive depth degrades fine-tuning because
+  pretrained blocks in `predictive.nemo` are already co-adapted at full depth; use it
+  when training from scratch.
 
 ---
