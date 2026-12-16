@@ -4,6 +4,7 @@
 *.npy
 *.csv
 !results/*.csv
+!results/**/*.csv
 checkpoints/
 __pycache__/
 .ipynb_checkpoints/
